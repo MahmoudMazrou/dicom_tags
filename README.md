@@ -12,6 +12,12 @@ print('${dicom.patientName} - ${dicom.modality} - ${dicom.rows}x${dicom.columns}
 print(dicom[DicomTag.studyDescription]?.value);
 ```
 
+## Installation
+
+```sh
+dart pub add dicom_tags
+```
+
 ## Features
 
 - Pure Dart, no Flutter, no `dart:io`, no native code: mobile, web, server, CLI.
@@ -46,6 +52,69 @@ DicomTags.parse(bytes, stopBeforePixelData: false); // also read Pixel Data byte
 Multi-valued elements return a `List`, single values return the value itself.
 Empty elements have a `null` value.
 
+## Flutter example
+
+Load a file with [`file_picker`](https://pub.dev/packages/file_picker) (or from
+assets with `rootBundle.load`) and show the tags in a `ListView`. This package
+does not depend on Flutter or `file_picker`.
+
+```dart
+final result = await FilePicker.platform.pickFiles(withData: true);
+final bytes = result?.files.single.bytes; // from assets: (await rootBundle.load(path)).buffer.asUint8List()
+if (bytes == null) return;
+
+final dicom = DicomTags.parse(bytes);
+
+ListView.builder(
+  itemCount: dicom.elements.length,
+  itemBuilder: (context, i) {
+    final e = dicom.elements[i];
+    return ListTile(
+      dense: true,
+      title: Text(e.keyword ?? e.tagString),
+      subtitle: Text(e.displayValue),
+      trailing: Text(e.vr),
+    );
+  },
+);
+```
+
+## Reading only the header of large files
+
+The header sits at the start of the file, so there is no need to load a whole
+multi-hundred-MB study. Read the first few hundred KB and parse that:
+
+```dart
+import 'dart:io';
+
+Future<DicomTags> readHeader(String path, {int kb = 256}) async {
+  final file = await File(path).open();
+  try {
+    final bytes = await file.read(kb * 1024);
+    return DicomTags.parse(bytes); // stops before Pixel Data by default
+  } finally {
+    await file.close();
+  }
+}
+```
+
+If the header is longer than the bytes you read, `parse` throws
+`DicomParseException`. Retry with a larger `kb`.
+
+## Performance
+
+`benchmark/parse_benchmark.dart` parses a synthetic Explicit VR Little Endian
+dataset of 512 elements (8.8 KB, a mix of `LO`, `US` and `DS`) 20,000 times
+after a warm-up.
+
+```sh
+dart run benchmark/parse_benchmark.dart
+```
+
+Measured on the author's machine (Apple silicon Mac, Dart 3.13, JIT): about
+**163 us per parse** (roughly 0.3 us per element). An AOT build
+(`dart compile exe`) measured about 154 us. Your numbers will vary.
+
 ## Supported transfer syntaxes
 
 | Transfer syntax | UID | Supported |
@@ -65,7 +134,7 @@ Empty elements have a `null` value.
 - 64-bit `SV`/`UV` values lose precision above 2^53 on the web, and `UV` above 2^63 wraps on the VM.
 - Read-only: no writing, anonymizing or de-identification.
 - The built-in dictionary is small on purpose. Other tags still parse (VR from the file, `UN` for implicit VR).
-- The whole input must be in memory. Reading only the first few hundred KB of a file is usually enough for the header.
+- The whole input must be in memory. See [Reading only the header of large files](#reading-only-the-header-of-large-files).
 
 ## Why another DICOM package?
 
@@ -83,9 +152,9 @@ dart run example/main.dart path/to/file.dcm
 
 ## Contributing
 
-Issues and pull requests are welcome at
-[github.com/MahmoudMazrou/dicom_tags](https://github.com/MahmoudMazrou/dicom_tags).
-Please do not attach real patient data to issues.
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Please do not attach real patient data to issues. Security reports:
+[SECURITY.md](SECURITY.md).
 
 ## License
 

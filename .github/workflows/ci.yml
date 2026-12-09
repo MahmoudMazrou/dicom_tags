@@ -7,6 +7,25 @@ on:
 
 jobs:
   test:
+    name: Test (${{ matrix.sdk }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [stable, '3.4.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - name: Check formatting
+        if: matrix.sdk == 'stable'
+        run: dart format --output=none --set-exit-if-changed .
+      - run: dart test
+
+  publish-dry-run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +33,4 @@ jobs:
         with:
           sdk: stable
       - run: dart pub get
-      - run: dart analyze --fatal-infos
-      - run: dart format --output=none --set-exit-if-changed .
-      - run: dart test
+      - run: dart pub publish --dry-run
