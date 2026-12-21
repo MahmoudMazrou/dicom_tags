@@ -1,0 +1,6 @@
+# Local development only: use the packages next to this example.
+dependency_overrides:
+  dicom_tags:
+    path: ../../
+  dicom_tags_codecs:
+    path: ../

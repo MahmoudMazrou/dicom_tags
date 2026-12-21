@@ -1,0 +1,27 @@
+name: dicom_tags_viewer
+description: >-
+  DICOM image viewer widget for Flutter: window/level, zoom, pan, cine and
+  series scrolling, thumbnails. Built on the pure-Dart dicom_tags package.
+version: 0.1.0
+repository: https://github.com/MahmoudMazrou/dicom_tags/tree/main/viewer
+issue_tracker: https://github.com/MahmoudMazrou/dicom_tags/issues
+topics:
+  - dicom
+  - medical-imaging
+  - viewer
+  - healthcare
+  - radiology
+
+environment:
+  sdk: ^3.4.0
+  flutter: ">=3.22.0"
+
+dependencies:
+  dicom_tags: ^0.2.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter

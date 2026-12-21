@@ -1,0 +1,14 @@
+# Same as .gitignore, plus the viewer and codecs packages (published on their
+# own) and generated docs.
+.dart_tool/
+.packages
+pubspec.lock
+build/
+coverage/
+*.iml
+.idea/
+.DS_Store
+
+viewer/
+codecs/
+doc/api/

@@ -1,0 +1,27 @@
+name: dicom_tags_codecs_example
+description: Opens a JPEG 2000 DICOM file and shows it with dicom_tags and dicom_tags_codecs.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dicom_tags: ^0.2.0
+  dicom_tags_codecs:
+    path: ../
+  file_selector: ^1.0.3
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

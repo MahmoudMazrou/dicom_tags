@@ -1,0 +1,14 @@
+# Same as .gitignore, plus local-only files and the example's generated files.
+.dart_tool/
+pubspec.lock
+build/
+*.iml
+.idea/
+.DS_Store
+
+# Local development override of dicom_tags (the example has its own).
+pubspec_overrides.yaml
+example/pubspec_overrides.yaml
+example/build/
+example/.dart_tool/
+

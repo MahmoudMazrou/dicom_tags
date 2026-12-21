@@ -1,0 +1,28 @@
+name: dicom_tags_codecs
+description: >-
+  Native JPEG 2000 and High-Throughput JPEG 2000 decoding for dicom_tags,
+  through OpenJPEG and dart:ffi. Android, iOS, macOS, Windows, Linux and servers.
+version: 0.1.0
+repository: https://github.com/MahmoudMazrou/dicom_tags/tree/main/codecs
+issue_tracker: https://github.com/MahmoudMazrou/dicom_tags/issues
+topics:
+  - dicom
+  - jpeg2000
+  - medical-imaging
+  - ffi
+  - codec
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  code_assets: ^1.1.0
+  dicom_tags: ^0.2.0
+  ffi: ^2.1.0
+  hooks: ^2.0.0
+  logging: ^1.3.0
+  native_toolchain_c: ^0.19.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

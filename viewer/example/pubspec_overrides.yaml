@@ -1,0 +1,5 @@
+# Uses the local core package while developing in this repository. Not
+# published (see ../.pubignore).
+dependency_overrides:
+  dicom_tags:
+    path: ../../
