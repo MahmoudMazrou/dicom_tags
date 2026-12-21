@@ -263,6 +263,15 @@ abstract final class DicomTag {
   /// (0028,0103) PixelRepresentation, VR US.
   static const int pixelRepresentation = 0x00280103;
 
+  /// (0028,0120) PixelPaddingValue, VR US or SS.
+  static const int pixelPaddingValue = 0x00280120;
+
+  /// (0028,9132) FrameVOILUTSequence, VR SQ.
+  static const int frameVoiLutSequence = 0x00289132;
+
+  /// (0028,9145) PixelValueTransformationSequence, VR SQ.
+  static const int pixelValueTransformationSequence = 0x00289145;
+
   /// (0028,0301) BurnedInAnnotation, VR CS.
   static const int burnedInAnnotation = 0x00280301;
 
@@ -281,6 +290,30 @@ abstract final class DicomTag {
   /// (0028,1054) RescaleType, VR LO.
   static const int rescaleType = 0x00281054;
 
+  /// (0028,1055) WindowCenterWidthExplanation, VR LO.
+  static const int windowCenterWidthExplanation = 0x00281055;
+
+  /// (0028,1056) VOILUTFunction, VR CS.
+  static const int voiLutFunction = 0x00281056;
+
+  /// (0028,1101) RedPaletteColorLookupTableDescriptor, VR US or SS.
+  static const int redPaletteColorLookupTableDescriptor = 0x00281101;
+
+  /// (0028,1102) GreenPaletteColorLookupTableDescriptor, VR US or SS.
+  static const int greenPaletteColorLookupTableDescriptor = 0x00281102;
+
+  /// (0028,1103) BluePaletteColorLookupTableDescriptor, VR US or SS.
+  static const int bluePaletteColorLookupTableDescriptor = 0x00281103;
+
+  /// (0028,1201) RedPaletteColorLookupTableData, VR OW.
+  static const int redPaletteColorLookupTableData = 0x00281201;
+
+  /// (0028,1202) GreenPaletteColorLookupTableData, VR OW.
+  static const int greenPaletteColorLookupTableData = 0x00281202;
+
+  /// (0028,1203) BluePaletteColorLookupTableData, VR OW.
+  static const int bluePaletteColorLookupTableData = 0x00281203;
+
   /// (0028,2110) LossyImageCompression, VR CS.
   static const int lossyImageCompression = 0x00282110;
 
@@ -295,6 +328,18 @@ abstract final class DicomTag {
 
   /// (0088,0200) IconImageSequence, VR SQ.
   static const int iconImageSequence = 0x00880200;
+
+  /// (5200,9229) SharedFunctionalGroupsSequence, VR SQ.
+  static const int sharedFunctionalGroupsSequence = 0x52009229;
+
+  /// (5200,9230) PerFrameFunctionalGroupsSequence, VR SQ.
+  static const int perFrameFunctionalGroupsSequence = 0x52009230;
+
+  /// (7FE0,0001) ExtendedOffsetTable, VR OV.
+  static const int extendedOffsetTable = 0x7FE00001;
+
+  /// (7FE0,0002) ExtendedOffsetTableLengths, VR OV.
+  static const int extendedOffsetTableLengths = 0x7FE00002;
 
   /// (7FE0,0010) PixelData, VR OW.
   static const int pixelData = 0x7FE00010;

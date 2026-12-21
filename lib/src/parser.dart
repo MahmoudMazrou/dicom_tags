@@ -100,6 +100,7 @@ class DicomParser {
         _little = true;
     }
 
+    if (syntax != null) _checkFirstElement();
     _readDataset(elements, _len, 0, untilDelimiter: false);
     return DicomTags.fromElements(elements, hasPixelData: _pixelReached);
   }
@@ -119,6 +120,31 @@ class DicomParser {
     _explicit = false;
     _little = true;
   }
+
+  /// Whether bytes 4 and 5 after [p] spell a known VR.
+  bool _vrAt(int p) =>
+      _knownVrs.contains(String.fromCharCodes([_bytes[p + 4], _bytes[p + 5]]));
+
+  /// Some files declare Explicit VR in the meta header but store an Implicit
+  /// VR dataset (or the other way round), or the wrong byte order. Look at
+  /// the first element, as mature toolkits do, and follow the data.
+  void _checkFirstElement() {
+    final p = _pos;
+    if (_len - p < 8) return;
+    final looksExplicit = _vrAt(p);
+    if (looksExplicit == _explicit) {
+      // Same VR style; check the byte order from the group number.
+      final here = _u16(p);
+      final other = _little ? _bytesSwapped(p) : _littleAt(p);
+      if (here > 0xFF && other <= 0xFF) _little = !_little;
+      return;
+    }
+    _explicit = looksExplicit;
+    _little = !(_bytes[p] == 0 && _bytes[p + 1] != 0);
+  }
+
+  int _bytesSwapped(int p) => (_bytes[p] << 8) | _bytes[p + 1];
+  int _littleAt(int p) => (_bytes[p + 1] << 8) | _bytes[p];
 
   int _u16(int p) => _data.getUint16(p, _endian);
   int _u32(int p) => _data.getUint32(p, _endian);
@@ -172,14 +198,14 @@ class DicomParser {
     var p = start + 4;
     var vr = 'UN';
     int length;
-    if (_explicit) {
-      vr = String.fromCharCodes([_bytes[p], _bytes[p + 1]]);
-      if (!_knownVrs.contains(vr)) {
-        throw DicomParseException(
-          'Invalid VR for tag ${DicomElement.formatTag(tag)}',
-          p,
+    // An element whose VR bytes are not a known VR is read as Implicit VR
+    // (dictionary VR, 4 byte length), like mature toolkits do.
+    final explicit = _explicit &&
+        _knownVrs.contains(
+          String.fromCharCodes([_bytes[p], _bytes[p + 1]]),
         );
-      }
+    if (explicit) {
+      vr = String.fromCharCodes([_bytes[p], _bytes[p + 1]]);
       p += 2;
       if (_longVrs.contains(vr)) {
         if (limit - p < 6) {
@@ -207,12 +233,12 @@ class DicomParser {
     Uint8List raw;
 
     if (length == _undefinedLength) {
-      if (vr == 'SQ' || vr == 'UN' || (!_explicit && !isPixel)) {
+      if (vr == 'SQ' || vr == 'UN' || (!explicit && !isPixel)) {
         _checkDepth(depth, start);
         // UN with undefined length holds an Implicit VR LE sequence.
         final savedExplicit = _explicit;
         final savedLittle = _little;
-        if (vr == 'UN' || !_explicit) {
+        if (vr == 'UN' || !explicit) {
           _explicit = false;
           _little = true;
         }

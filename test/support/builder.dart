@@ -170,3 +170,158 @@ Uint8List sampleDataset(Enc enc) => concat([
 /// Pixel Data element with a defined length.
 Uint8List pixelData(int byteCount, Enc enc) =>
     el(0x7FE00010, 'OW', List<int>.filled(byteCount, 7), enc);
+
+/// Little or big endian words of [bytesPerSample] bytes (1, 2 or 4) holding
+/// [values] (negative values are written as two's complement).
+Uint8List packSamples(
+  List<int> values,
+  int bytesPerSample, {
+  bool little = true,
+}) {
+  final endian = little ? Endian.little : Endian.big;
+  final d = ByteData(values.length * bytesPerSample);
+  for (var i = 0; i < values.length; i++) {
+    switch (bytesPerSample) {
+      case 1:
+        d.setUint8(i, values[i] & 0xFF);
+      case 2:
+        d.setUint16(i * 2, values[i] & 0xFFFF, endian);
+      default:
+        d.setUint32(i * 4, values[i] & 0xFFFFFFFF, endian);
+    }
+  }
+  return d.buffer.asUint8List();
+}
+
+/// [bytes] with every pair of bytes swapped, as 8-bit data in an `OW` element
+/// of a Big Endian dataset.
+Uint8List swapPairs(List<int> bytes) {
+  final out = Uint8List.fromList(bytes);
+  for (var i = 0; i + 1 < out.length; i += 2) {
+    out[i] = bytes[i + 1];
+    out[i + 1] = bytes[i];
+  }
+  return out;
+}
+
+/// The image attributes of a dataset (everything except Pixel Data).
+Uint8List imageElements(
+  Enc enc, {
+  int? rows = 2,
+  int cols = 2,
+  int bitsAllocated = 16,
+  int? bitsStored,
+  int? highBit,
+  int pixelRepresentation = 0,
+  int samples = 1,
+  String photometric = 'MONOCHROME2',
+  int? planar,
+  int? frames,
+  String? slope,
+  String? intercept,
+  String? windowCenter,
+  String? windowWidth,
+  String? explanation,
+  String? voiFunction,
+  int? padding,
+  List<Uint8List> extra = const [],
+}) {
+  final stored = bitsStored ?? bitsAllocated;
+  return concat([
+    usEl(0x00280002, samples, enc),
+    strEl(0x00280004, 'CS', photometric, enc),
+    if (planar != null) usEl(0x00280006, planar, enc),
+    if (frames != null) strEl(0x00280008, 'IS', '$frames', enc),
+    if (rows != null) usEl(0x00280010, rows, enc),
+    usEl(0x00280011, cols, enc),
+    usEl(0x00280100, bitsAllocated, enc),
+    usEl(0x00280101, stored, enc),
+    usEl(0x00280102, highBit ?? stored - 1, enc),
+    usEl(0x00280103, pixelRepresentation, enc),
+    if (padding != null)
+      pixelRepresentation == 1
+          ? el(0x00280120, 'SS', u16(padding & 0xFFFF, little: enc.little), enc)
+          : usEl(0x00280120, padding & 0xFFFF, enc),
+    if (windowCenter != null) strEl(0x00281050, 'DS', windowCenter, enc),
+    if (windowWidth != null) strEl(0x00281051, 'DS', windowWidth, enc),
+    if (intercept != null) strEl(0x00281052, 'DS', intercept, enc),
+    if (slope != null) strEl(0x00281053, 'DS', slope, enc),
+    if (explanation != null) strEl(0x00281055, 'LO', explanation, enc),
+    if (voiFunction != null) strEl(0x00281056, 'CS', voiFunction, enc),
+    ...extra,
+  ]);
+}
+
+/// Native Pixel Data element holding [bytes].
+Uint8List nativePixelData(List<int> bytes, Enc enc, {String vr = 'OW'}) =>
+    el(0x7FE00010, vr, bytes, enc);
+
+/// Encapsulated Pixel Data with a Basic Offset Table of [offsets] (empty for
+/// none), then [fragments].
+Uint8List encapsulatedWithTable(
+  List<List<int>> fragments,
+  List<int> offsets,
+  Enc enc,
+) =>
+    concat([
+      el(0x7FE00010, 'OB', const [], enc, length: undefinedLength),
+      item(concat([for (final o in offsets) u32(o)]), enc),
+      for (final f in fragments) item(Uint8List.fromList(f), enc),
+      u16(0xFFFE, little: enc.little),
+      u16(0xE0DD, little: enc.little),
+      u32(0, little: enc.little),
+    ]);
+
+/// Item header plus content size, for computing offset table entries.
+int itemSize(List<int> fragment) => 8 + fragment.length;
+
+/// Palette Color lookup table elements: descriptor and data for each of
+/// [red], [green] and [blue]. [bits] is 8 or 16; 8-bit entries are written
+/// packed two per word unless [wordPerEntry] is set.
+Uint8List paletteElements(
+  Enc enc, {
+  required List<int> red,
+  required List<int> green,
+  required List<int> blue,
+  required int first,
+  int bits = 16,
+  bool wordPerEntry = false,
+  int? declaredEntries,
+}) {
+  Uint8List data(List<int> v) {
+    if (bits == 8 && !wordPerEntry) {
+      return packSamples([...v, if (v.length.isOdd) 0], 1);
+    }
+    return packSamples(v, 2, little: enc.little);
+  }
+
+  final n = declaredEntries ?? red.length;
+  Uint8List desc(int tag) => el(
+        tag,
+        'US',
+        concat([
+          u16(n, little: enc.little),
+          u16(first, little: enc.little),
+          u16(bits, little: enc.little),
+        ]),
+        enc,
+      );
+  return concat([
+    desc(0x00281101),
+    desc(0x00281102),
+    desc(0x00281103),
+    el(0x00281201, 'OW', data(red), enc),
+    el(0x00281202, 'OW', data(green), enc),
+    el(0x00281203, 'OW', data(blue), enc),
+  ]);
+}
+
+/// A Part 10 image file in one call.
+Uint8List imageFile(
+  String syntax,
+  Uint8List attributes,
+  Uint8List pixelElement, {
+  Uint8List? extraAfter,
+}) =>
+    part10(syntax,
+        concat([attributes, pixelElement, if (extraAfter != null) extraAfter]));

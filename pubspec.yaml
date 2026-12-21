@@ -1,8 +1,8 @@
 name: dicom_tags
 description: >-
-  Pure-Dart DICOM header reader. Parse tags, sequences and metadata from DICOM
-  files on mobile, web and server without decoding pixels.
-version: 0.1.0
+  Pure-Dart DICOM reader. Parse tags and sequences, decode uncompressed, RLE,
+  JPEG and JPEG-LS pixels, apply windowing and render RGBA on mobile, web and server.
+version: 0.2.0
 repository: https://github.com/MahmoudMazrou/dicom_tags
 issue_tracker: https://github.com/MahmoudMazrou/dicom_tags/issues
 topics:
@@ -10,7 +10,7 @@ topics:
   - medical-imaging
   - parser
   - healthcare
-  - metadata
+  - image-processing
 
 environment:
   sdk: ^3.4.0

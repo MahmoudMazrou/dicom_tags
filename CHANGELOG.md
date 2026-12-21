@@ -1,3 +1,58 @@
+## 0.2.0
+
+Images: the package now decodes and renders pixel data, still in pure Dart
+with no dependencies.
+
+- `DicomImage`: pixel attributes, `decodeFrame`, `renderRgba`, `encodedFrame`
+  and `frameFromPixels` (feed it the output of an external decoder).
+- Decodes uncompressed pixel data (Implicit VR LE, Explicit VR LE, Explicit VR
+  BE) with 8, 16 and 32 bits allocated, Bits Stored below Bits Allocated
+  (unused high bits are ignored, signed values are sign extended), several
+  frames, `MONOCHROME1`, `MONOCHROME2`, `RGB`, `YBR_FULL`, `YBR_FULL_422`
+  and `PALETTE COLOR`, planar and interleaved.
+- RLE Lossless (8, 16 and 32 bit, 1 and 3 samples).
+- JPEG Lossless (process 14, selection values 1 to 7, point transform,
+  restart intervals, precision 2 to 16, 1 to 3 components), transfer syntaxes
+  `1.2.840.10008.1.2.4.57` and `.70`.
+- JPEG Baseline and Extended (`.4.50`, `.4.51`), in pure Dart: sequential and
+  progressive Huffman DCT, 8 and 12 bit, restart intervals, any sampling
+  factors (libjpeg style chroma upsampling), 1 to 4 components, Adobe APP14.
+  Color is returned as RGB. Output is bit exact with libjpeg-turbo.
+- JPEG-LS (`.4.80`, `.4.81`): lossless and near-lossless, 2 to 16 bit, 1 to 3
+  components, interleave none, line and sample, custom preset parameters.
+- `DicomFrameDecoder`, `DicomDecodedPixels`: plug in a decoder for syntaxes the
+  core does not decode (for example JPEG 2000 through a native library).
+  `decodeFrame`, `renderRgba` and `DicomPixelInfo.decode` take `decoders`;
+  `canDecodeWith` checks; `canDecode` is true for built-in or registered.
+- Frames are found with the Basic Offset Table, the Extended Offset Table, or
+  by fragment layout.
+- `DicomFrame`: stored values with rescale slope and intercept, `range`,
+  `autoWindow`, `valueAt`, `toRgba` and `downscale`. Pixel Padding Value is
+  left out of `range` and `autoWindow` (new optional `paddingValue`).
+- Windowing as in PS3.3 C.11.2: `LINEAR`, `LINEAR_EXACT` and `SIGMOID`, with
+  `DicomWindow` and CT presets. `toRgba` uses a lookup table over the stored
+  values (see `benchmark/render_benchmark.dart`).
+- `DicomSeries.group`: groups instances by Series Instance UID and sorts
+  slices along the image normal.
+- `DicomCompression.fromTransferSyntax` and `DicomImage.canDecode`. JPEG 2000
+  and the other syntaxes throw a `DicomImageException` that names the syntax
+  unless a decoder is registered.
+- New `DicomTag` constants and dictionary entries: Pixel Padding Value,
+  Window Center & Width Explanation, VOI LUT Function, palette color lookup
+  table descriptors and data, Extended Offset Table and its lengths.
+- `DicomPixelInfo` (`DicomImage.pixelInfo`): the attributes needed to decode a
+  frame, with no view into the file buffer. `info.decode(encodedFrame)` equals
+  `decodeFrame`, and the pair is cheap to send to another isolate.
+- Enhanced multi-frame images: rescale and VOI windows are read from the
+  per-frame, then shared, functional groups, then the top level
+  (`frameInfo`, `windowsOf`, `defaultWindow(frame, index:)`).
+- `DicomImageException` for missing, invalid or unsupported pixel data.
+- Parser: an element whose VR bytes are not a known VR in an Explicit VR
+  dataset is read as Implicit VR (dictionary VR, 4-byte length) instead of
+  failing, and a dataset whose first element shows another VR style or byte
+  order than the meta header is read as it is stored. Truly broken data still
+  throws `DicomParseException`.
+
 ## 0.1.0
 
 First release.
