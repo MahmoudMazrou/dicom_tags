@@ -154,8 +154,8 @@ Uint8List encodeJpegLs(
   int quantizeError(int e) => near == 0
       ? e
       : (e > 0
-          ? (e + near) ~/ (2 * near + 1)
-          : -((near - e) ~/ (2 * near + 1)));
+            ? (e + near) ~/ (2 * near + 1)
+            : -((near - e) ~/ (2 * near + 1)));
 
   int reduce(int e) {
     if (e < 0) e += range;
@@ -177,11 +177,20 @@ Uint8List encodeJpegLs(
   var prev = [for (var i = 0; i < count; i++) List<int>.filled(width + 3, 0)];
   var cur = [for (var i = 0; i < count; i++) List<int>.filled(width + 3, 0)];
   final recon = [
-    for (var i = 0; i < count; i++) List<int>.filled(width * height, 0)
+    for (var i = 0; i < count; i++) List<int>.filled(width * height, 0),
   ];
 
   int regular(
-      int comp, int x, int y, int q1, int q2, int q3, int ra, int rb, int rc) {
+    int comp,
+    int x,
+    int y,
+    int q1,
+    int q2,
+    int q3,
+    int ra,
+    int rb,
+    int rc,
+  ) {
     var sign = 1;
     if (q1 < 0 || (q1 == 0 && (q2 < 0 || (q2 == 0 && q3 < 0)))) {
       sign = -1;
@@ -237,7 +246,14 @@ Uint8List encodeJpegLs(
   }
 
   int runInterruption(
-      int comp, int ri, int x, int y, int ra, int rb, int ritype) {
+    int comp,
+    int ri,
+    int x,
+    int y,
+    int ra,
+    int rb,
+    int ritype,
+  ) {
     final ix = planes[comp][y * width + x];
     var err = ritype == 1 ? ix - ra : (ra > rb ? -(ix - rb) : ix - rb);
     err = quantizeError(err);
@@ -348,8 +364,17 @@ Uint8List encodeJpegLs(
       }
       if (!allZero) {
         for (var k = 0; k < count; k++) {
-          cur[k][x + 1] = regular(k, x, y, qs[k][0], qs[k][1], qs[k][2],
-              cur[k][x], prev[k][x + 1], prev[k][x]);
+          cur[k][x + 1] = regular(
+            k,
+            x,
+            y,
+            qs[k][0],
+            qs[k][1],
+            qs[k][2],
+            cur[k][x],
+            prev[k][x + 1],
+            prev[k][x],
+          );
         }
         x++;
         continue;
@@ -377,7 +402,14 @@ Uint8List encodeJpegLs(
       if (!toEnd) {
         for (var k = 0; k < count; k++) {
           cur[k][x + 1] = runInterruption(
-              k, after, x, y, cur[k][x - len], prev[k][x + 1], 0);
+            k,
+            after,
+            x,
+            y,
+            cur[k][x - len],
+            prev[k][x + 1],
+            0,
+          );
         }
         if (runIndex[0] > 0) runIndex[0]--;
         x++;

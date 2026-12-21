@@ -1,5 +1,4 @@
-# Same as .gitignore, plus the viewer and codecs packages (published on their
-# own) and generated docs.
+# Same as .gitignore, plus generated docs and repository tooling.
 .dart_tool/
 .packages
 pubspec.lock
@@ -9,7 +8,7 @@ coverage/
 .idea/
 .DS_Store
 
-viewer/
-codecs/
 doc/api/
 tool/
+example/build/
+example/.dart_tool/

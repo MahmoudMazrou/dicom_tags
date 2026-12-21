@@ -6,7 +6,12 @@ import '../dicom_image_exception.dart';
 class JpegLsImage {
   /// Creates a result.
   JpegLsImage(
-      this.width, this.height, this.components, this.precision, this.bytes);
+    this.width,
+    this.height,
+    this.components,
+    this.precision,
+    this.bytes,
+  );
 
   /// Width in pixels.
   final int width;
@@ -183,17 +188,13 @@ class _LsDecoder {
         throw const DicomImageException('JPEG-LS repeats a component id');
       }
       if (d[at + 1] != 0x11) {
-        throw const DicomImageException(
-          'Subsampled JPEG-LS is not supported',
-        );
+        throw const DicomImageException('Subsampled JPEG-LS is not supported');
       }
       list.add(d[at]);
     }
     ids = list;
     done = List<bool>.filled(count, false);
-    planes = [
-      for (var i = 0; i < count; i++) Uint16List(width * height),
-    ];
+    planes = [for (var i = 0; i < count; i++) Uint16List(width * height)];
   }
 
   void _readPreset(int body, int end) {
@@ -302,8 +303,8 @@ class _LsScan {
     required this.planes,
     required this.restartInterval,
     required List<int> presets,
-  })  : _r = _LsBits(d, start),
-        count = planes.length {
+  }) : _r = _LsBits(d, start),
+       count = planes.length {
     range = (maxVal + 2 * near) ~/ (2 * near + 1) + 1;
     var q = 0;
     while ((1 << q) < range) {
@@ -793,7 +794,8 @@ class _LsBits {
     _acc &= (1 << _count) - 1;
     if (_count < _pad) {
       throw const DicomImageException(
-          'JPEG-LS data ends before the image does');
+        'JPEG-LS data ends before the image does',
+      );
     }
   }
 

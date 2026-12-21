@@ -6,9 +6,10 @@ import 'package:test/test.dart';
 import 'support/builder.dart';
 import 'support/images.dart';
 
-const _j2k = '1.2.840.10008.1.2.4.90';
+// A video syntax: nothing built in decodes it.
+const _j2k = '1.2.840.10008.1.2.4.102';
 
-/// Pretends to decode JPEG 2000: the "codestream" is the pixels.
+/// Pretends to decode an MPEG-4 frame: the "codestream" is the pixels.
 class _FakeJ2k extends DicomFrameDecoder {
   const _FakeJ2k({this.fail = false, this.asRgb = false});
   final bool fail;
@@ -19,7 +20,7 @@ class _FakeJ2k extends DicomFrameDecoder {
 
   @override
   bool canDecode(DicomPixelInfo info) =>
-      info.compression == DicomCompression.jpeg2000;
+      info.compression == DicomCompression.other;
 
   @override
   DicomDecodedPixels decode(DicomPixelInfo info, Uint8List encodedFrame) {
@@ -47,18 +48,21 @@ class _Other extends DicomFrameDecoder {
       throw const DicomImageException('never called');
 }
 
-DicomImage _image(List<int> payload,
-        {String photometric = 'MONOCHROME2', int samples = 1, int bits = 16}) =>
-    encapsulatedImage(
-      _j2k,
-      encapsulatedPixelData([payload], Enc.explicitLe),
-      cols: 2,
-      rows: 2,
-      bitsAllocated: bits,
-      samplesPerPixel: samples,
-      photometric: photometric,
-      extra: [strEl(0x00281052, 'DS', '-10', Enc.explicitLe)],
-    );
+DicomImage _image(
+  List<int> payload, {
+  String photometric = 'MONOCHROME2',
+  int samples = 1,
+  int bits = 16,
+}) => encapsulatedImage(
+  _j2k,
+  encapsulatedPixelData([payload], Enc.explicitLe),
+  cols: 2,
+  rows: 2,
+  bitsAllocated: bits,
+  samplesPerPixel: samples,
+  photometric: photometric,
+  extra: [strEl(0x00281052, 'DS', '-10', Enc.explicitLe)],
+);
 
 void main() {
   final pixels = [1, 0, 2, 0, 3, 0, 4, 0];
@@ -80,22 +84,30 @@ void main() {
     // The rescale intercept of the dataset applies to the decoded pixels.
     expect(frame.rescaleIntercept, -10);
     expect(
-        image.renderRgba(0,
-            window: DicomWindow.bone, decoders: const [_FakeJ2k()]).length,
-        16);
+      image
+          .renderRgba(0, window: DicomWindow.bone, decoders: const [_FakeJ2k()])
+          .length,
+      16,
+    );
   });
 
   test('DicomPixelInfo.decode takes the decoders too', () {
     final image = _image(pixels);
-    final frame = image.pixelInfo
-        .decode(Uint8List.fromList(pixels), decoders: const [_FakeJ2k()]);
+    final frame = image.pixelInfo.decode(
+      Uint8List.fromList(pixels),
+      decoders: const [_FakeJ2k()],
+    );
     expect(storedValues(frame), [1, 2, 3, 4]);
     expect(image.pixelInfo.canDecodeWith(const [_FakeJ2k()]), isTrue);
   });
 
   test('the decoder can change the layout', () {
-    final image = _image([for (var i = 0; i < 12; i++) i * 10],
-        photometric: 'YBR_FULL', samples: 3, bits: 8);
+    final image = _image(
+      [for (var i = 0; i < 12; i++) i * 10],
+      photometric: 'YBR_FULL',
+      samples: 3,
+      bits: 8,
+    );
     final frame = image.decodeFrame(0, decoders: const [_FakeJ2k(asRgb: true)]);
     expect(frame.isColor, isTrue);
     expect(frame.rgb!.toList(), [for (var i = 0; i < 12; i++) i * 10]);
@@ -105,8 +117,13 @@ void main() {
     final image = _image(pixels);
     expect(
       () => image.decodeFrame(0, decoders: const [_FakeJ2k(fail: true)]),
-      throwsA(isA<DicomImageException>().having((e) => e.message, 'message',
-          allOf(contains('FakeJ2k'), contains('boom')))),
+      throwsA(
+        isA<DicomImageException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('FakeJ2k'), contains('boom')),
+        ),
+      ),
     );
     // Short output is an image error as well.
     expect(
@@ -119,14 +136,18 @@ void main() {
     DicomFrameDecoder.register(const _FakeJ2k());
     DicomFrameDecoder.register(const _FakeJ2k(fail: true));
     expect(DicomFrameDecoder.registered, hasLength(1));
-    expect(() => DicomFrameDecoder.registered.add(const _Other()),
-        throwsUnsupportedError);
+    expect(
+      () => DicomFrameDecoder.registered.add(const _Other()),
+      throwsUnsupportedError,
+    );
     final image = _image(pixels);
     expect(image.canDecode, isTrue);
     expect(storedValues(image.decodeFrame(0)), [1, 2, 3, 4]);
     // Explicit decoders replace the registered ones.
     expect(image.canDecodeWith(const []), isFalse);
-    expect(() => image.decodeFrame(0, decoders: const []),
-        throwsA(isA<DicomImageException>()));
+    expect(
+      () => image.decodeFrame(0, decoders: const []),
+      throwsA(isA<DicomImageException>()),
+    );
   });
 }

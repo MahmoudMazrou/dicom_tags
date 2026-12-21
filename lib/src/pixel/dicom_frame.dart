@@ -37,12 +37,12 @@ class DicomFrame {
     required this.width,
     required this.height,
     required Uint8List this.rgb,
-  })  : values = null,
-        rescaleSlope = 1,
-        rescaleIntercept = 0,
-        isMonochrome1 = false,
-        voiFunction = DicomVoiFunction.linear,
-        paddingValue = null {
+  }) : values = null,
+       rescaleSlope = 1,
+       rescaleIntercept = 0,
+       isMonochrome1 = false,
+       voiFunction = DicomVoiFunction.linear,
+       paddingValue = null {
     _checkSize(rgb!.length, 3);
   }
 

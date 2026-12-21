@@ -18,8 +18,8 @@ class DicomTags {
   DicomTags.fromElements(
     Iterable<DicomElement> elements, {
     this.hasPixelData = false,
-  })  : elements = List.unmodifiable(elements),
-        _index = _buildIndex(elements);
+  }) : elements = List.unmodifiable(elements),
+       _index = _buildIndex(elements);
 
   /// Parses DICOM [bytes] (a Part 10 file or a raw dataset).
   ///
@@ -36,12 +36,11 @@ class DicomTags {
     List<int> bytes, {
     bool stopBeforePixelData = true,
     int maxSequenceDepth = 16,
-  }) =>
-      DicomParser(
-        bytes,
-        stopBeforePixelData: stopBeforePixelData,
-        maxDepth: maxSequenceDepth,
-      ).parse();
+  }) => DicomParser(
+    bytes,
+    stopBeforePixelData: stopBeforePixelData,
+    maxDepth: maxSequenceDepth,
+  ).parse();
 
   /// Quick check for a Part 10 file: 128 byte preamble followed by `DICM`.
   static bool isDicom(List<int> bytes) =>

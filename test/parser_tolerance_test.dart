@@ -53,16 +53,18 @@ void main() {
         0x00,
         ...'Doe^Jane  '.codeUnits,
       ]);
-      final t = DicomTags.parse(part10(
-        _explicitLe,
-        concat([
-          strEl(0x00080020, 'DA', '20240131', e),
-          implicit,
-          usEl(0x00280010, 512, e),
-          usEl(0x00280011, 256, e),
-          strEl(0x00280004, 'CS', 'MONOCHROME2', e),
-        ]),
-      ));
+      final t = DicomTags.parse(
+        part10(
+          _explicitLe,
+          concat([
+            strEl(0x00080020, 'DA', '20240131', e),
+            implicit,
+            usEl(0x00280010, 512, e),
+            usEl(0x00280011, 256, e),
+            strEl(0x00280004, 'CS', 'MONOCHROME2', e),
+          ]),
+        ),
+      );
       expect(t.patientName?.toString(), contains('Doe'));
       expect(t[DicomTag.rows]?.value, 512);
     });
@@ -93,13 +95,12 @@ void main() {
     test('an encapsulated image in a mislabeled dataset still opens', () {
       final bytes = part10(
         _explicitLe,
-        concat([
-          sampleDataset(Enc.implicitLe),
-          pixelData(8, Enc.implicitLe),
-        ]),
+        concat([sampleDataset(Enc.implicitLe), pixelData(8, Enc.implicitLe)]),
       );
-      expect(DicomTags.parse(bytes, stopBeforePixelData: false).hasPixelData,
-          isTrue);
+      expect(
+        DicomTags.parse(bytes, stopBeforePixelData: false).hasPixelData,
+        isTrue,
+      );
     });
 
     test('well formed files are unaffected', () {
@@ -144,8 +145,9 @@ void main() {
           for (var k = 0; k < 1 + random.nextInt(6); k++) {
             d[random.nextInt(d.length)] = random.nextInt(256);
           }
-          final cut =
-              random.nextBool() ? d : d.sublist(0, random.nextInt(d.length));
+          final cut = random.nextBool()
+              ? d
+              : d.sublist(0, random.nextInt(d.length));
           try {
             DicomTags.parse(cut, stopBeforePixelData: false);
           } on DicomParseException {

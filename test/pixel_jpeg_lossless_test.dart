@@ -298,8 +298,11 @@ void main() {
           bitsAllocated: precision <= 8 ? 8 : 16,
           bitsStored: precision,
         );
-        expect(storedValues(image.decodeFrame(0)), samples,
-            reason: '$precision');
+        expect(
+          storedValues(image.decodeFrame(0)),
+          samples,
+          reason: '$precision',
+        );
       }
     });
 
@@ -542,21 +545,26 @@ void main() {
       expectInvalid(bad);
     });
 
-    test('an absurd image size with little data is refused before allocating',
-        () {
-      final bad = Uint8List.fromList(good);
-      final sof = _findMarker(bad, 0xC3);
-      // Height and width 65535.
-      bad.setRange(sof + 5, sof + 9, [0xFF, 0xFF, 0xFF, 0xFF]);
-      final image = jpegImage(bad, cols: 12, rows: 10);
-      expect(
-        () => image.decodeFrame(0),
-        throwsA(
-          isA<DicomImageException>()
-              .having((e) => e.message, 'message', contains('too short')),
-        ),
-      );
-    });
+    test(
+      'an absurd image size with little data is refused before allocating',
+      () {
+        final bad = Uint8List.fromList(good);
+        final sof = _findMarker(bad, 0xC3);
+        // Height and width 65535.
+        bad.setRange(sof + 5, sof + 9, [0xFF, 0xFF, 0xFF, 0xFF]);
+        final image = jpegImage(bad, cols: 12, rows: 10);
+        expect(
+          () => image.decodeFrame(0),
+          throwsA(
+            isA<DicomImageException>().having(
+              (e) => e.message,
+              'message',
+              contains('too short'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('random damage and truncation only give DicomImageException', () {
       final base = encodeJpegLossless(
@@ -573,8 +581,9 @@ void main() {
         for (var k = 0; k < 1 + _random.nextInt(5); k++) {
           bad[_random.nextInt(bad.length)] = _random.nextInt(256);
         }
-        final cut =
-            _random.nextInt(4) == 0 ? _random.nextInt(bad.length) : bad.length;
+        final cut = _random.nextInt(4) == 0
+            ? _random.nextInt(bad.length)
+            : bad.length;
         final image = jpegImage(
           Uint8List.sublistView(bad, 0, cut),
           cols: 12,

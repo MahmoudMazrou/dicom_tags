@@ -15,26 +15,25 @@ DicomTags slice({
   String? modality,
   String? description,
   String? sop,
-}) =>
-    DicomTags.parse(
-      part10(
-        '1.2.840.10008.1.2.1',
-        concat([
-          if (sop != null) strEl(0x00080018, 'UI', sop, _enc),
-          if (modality != null) strEl(0x00080060, 'CS', modality, _enc),
-          if (description != null) strEl(0x0008103E, 'LO', description, _enc),
-          if (uid != null) strEl(0x0020000E, 'UI', uid, _enc),
-          if (series != null) strEl(0x00200011, 'IS', '$series', _enc),
-          if (instance != null) strEl(0x00200013, 'IS', '$instance', _enc),
-          if (position != null) strEl(0x00200032, 'DS', position, _enc),
-          if (orientation != null) strEl(0x00200037, 'DS', orientation, _enc),
-        ]),
-      ),
-    );
+}) => DicomTags.parse(
+  part10(
+    '1.2.840.10008.1.2.1',
+    concat([
+      if (sop != null) strEl(0x00080018, 'UI', sop, _enc),
+      if (modality != null) strEl(0x00080060, 'CS', modality, _enc),
+      if (description != null) strEl(0x0008103E, 'LO', description, _enc),
+      if (uid != null) strEl(0x0020000E, 'UI', uid, _enc),
+      if (series != null) strEl(0x00200011, 'IS', '$series', _enc),
+      if (instance != null) strEl(0x00200013, 'IS', '$instance', _enc),
+      if (position != null) strEl(0x00200032, 'DS', position, _enc),
+      if (orientation != null) strEl(0x00200037, 'DS', orientation, _enc),
+    ]),
+  ),
+);
 
 List<String?> sops(DicomSeries s) => [
-      for (final d in s.instances) d.sopInstanceUid,
-    ];
+  for (final d in s.instances) d.sopInstanceUid,
+];
 
 void main() {
   group('DicomSeries.group', () {
@@ -173,11 +172,12 @@ void main() {
         slice(uid: 'A', series: 1),
         slice(uid: 'D', series: 2),
       ]);
-      expect([
-        for (final s in all) s.seriesInstanceUid
-      ], [
-        'A', 'B', 'D', 'C', 'N1', 'N2', //
-      ]);
+      expect(
+        [for (final s in all) s.seriesInstanceUid],
+        [
+          'A', 'B', 'D', 'C', 'N1', 'N2', //
+        ],
+      );
       expect(all.first.instances.length, 2);
     });
 

@@ -18,19 +18,18 @@ DicomImage rleImage(
   int pixelRepresentation = 0,
   int samplesPerPixel = 1,
   String photometric = 'MONOCHROME2',
-}) =>
-    encapsulatedImage(
-      rleSyntax,
-      encapsulatedPixelData(frames, Enc.explicitLe),
-      cols: cols,
-      rows: rows,
-      bitsAllocated: bitsAllocated,
-      bitsStored: bitsStored,
-      pixelRepresentation: pixelRepresentation,
-      samplesPerPixel: samplesPerPixel,
-      photometric: photometric,
-      frames: frames.length > 1 ? frames.length : null,
-    );
+}) => encapsulatedImage(
+  rleSyntax,
+  encapsulatedPixelData(frames, Enc.explicitLe),
+  cols: cols,
+  rows: rows,
+  bitsAllocated: bitsAllocated,
+  bitsStored: bitsStored,
+  pixelRepresentation: pixelRepresentation,
+  samplesPerPixel: samplesPerPixel,
+  photometric: photometric,
+  frames: frames.length > 1 ? frames.length : null,
+);
 
 void main() {
   final random = Random(3);
@@ -47,10 +46,20 @@ void main() {
       final image = rleImage([
         rleFromSegments([segment]),
       ]);
-      expect(
-        storedValues(image.decodeFrame(0)),
-        [10, 20, 30, 7, 7, 7, 7, 7, 1, 2, 3, 4],
-      );
+      expect(storedValues(image.decodeFrame(0)), [
+        10,
+        20,
+        30,
+        7,
+        7,
+        7,
+        7,
+        7,
+        1,
+        2,
+        3,
+        4,
+      ]);
     });
 
     test('the longest literal (128) and repeat (128) runs', () {
@@ -64,10 +73,10 @@ void main() {
         cols: 16,
         rows: 16,
       );
-      expect(
-        storedValues(image.decodeFrame(0)),
-        [...literal, ...List.filled(128, 9)],
-      );
+      expect(storedValues(image.decodeFrame(0)), [
+        ...literal,
+        ...List.filled(128, 9),
+      ]);
     });
 
     test('packBits and the decoder agree on random bytes', () {
@@ -103,12 +112,9 @@ void main() {
       final pixels = [
         0, 1, 255, 256, 257, 4660, 32768, 65535, 1000, 1000, 1000, 1000, //
       ];
-      final image = rleImage(
-        [
-          rleFrame([pixels], 2),
-        ],
-        bitsAllocated: 16,
-      );
+      final image = rleImage([
+        rleFrame([pixels], 2),
+      ], bitsAllocated: 16);
       expect(storedValues(image.decodeFrame(0)), pixels);
     });
 
@@ -135,22 +141,18 @@ void main() {
         bitsAllocated: 16,
         bitsStored: 12,
       );
-      expect(
-        storedValues(image.decodeFrame(0)),
-        [for (final v in pixels) v & 0xFFF],
-      );
+      expect(storedValues(image.decodeFrame(0)), [
+        for (final v in pixels) v & 0xFFF,
+      ]);
     });
 
     test('32 bit gray (four segments)', () {
       final pixels = [
         0, 1, 70000, 16777216, 2147483647, 123456789, 5, 5, 5, 5, 6, 7, //
       ];
-      final image = rleImage(
-        [
-          rleFrame([pixels], 4),
-        ],
-        bitsAllocated: 32,
-      );
+      final image = rleImage([
+        rleFrame([pixels], 4),
+      ], bitsAllocated: 32);
       expect(storedValues(image.decodeFrame(0)), pixels);
     });
 
@@ -219,31 +221,36 @@ void main() {
 
     test('multi-frame 16 bit RGB', () {
       List<List<int>> planes(int base) => [
-            for (var c = 0; c < 3; c++)
-              [for (var i = 0; i < 12; i++) (base + c * 40 + i) << 8],
-          ];
+        for (var c = 0; c < 3; c++)
+          [for (var i = 0; i < 12; i++) (base + c * 40 + i) << 8],
+      ];
       final image = rleImage(
-        [
-          rleFrame(planes(10), 2),
-          rleFrame(planes(100), 2),
-        ],
+        [rleFrame(planes(10), 2), rleFrame(planes(100), 2)],
         bitsAllocated: 16,
         samplesPerPixel: 3,
         photometric: 'RGB',
       );
-      expect(image.decodeFrame(1).rgb!.sublist(0, 6),
-          [100, 140, 180, 101, 141, 181]);
+      expect(image.decodeFrame(1).rgb!.sublist(0, 6), [
+        100,
+        140,
+        180,
+        101,
+        141,
+        181,
+      ]);
       expect(image.decodeFrame(0).rgb!.sublist(0, 3), [10, 50, 90]);
     });
 
-    test('the frame header counts segments, a trailing pad byte is ignored',
-        () {
-      final frame = rleFrame([List.filled(12, 3)], 1);
-      final image = rleImage([
-        Uint8List.fromList([...frame, 0, 0, 0, 0])
-      ]);
-      expect(storedValues(image.decodeFrame(0)), List.filled(12, 3));
-    });
+    test(
+      'the frame header counts segments, a trailing pad byte is ignored',
+      () {
+        final frame = rleFrame([List.filled(12, 3)], 1);
+        final image = rleImage([
+          Uint8List.fromList([...frame, 0, 0, 0, 0]),
+        ]);
+        expect(storedValues(image.decodeFrame(0)), List.filled(12, 3));
+      },
+    );
 
     test('renders through the image', () {
       final image = rleImage([
@@ -305,10 +312,11 @@ void main() {
     });
 
     test('offsets that go backwards', () {
-      final frame = rleFrame(
-        [List.filled(12, 1), List.filled(12, 2), List.filled(12, 3)],
-        1,
-      );
+      final frame = rleFrame([
+        List.filled(12, 1),
+        List.filled(12, 2),
+        List.filled(12, 3),
+      ], 1);
       final bad = Uint8List.fromList(frame);
       final d = ByteData.sublistView(bad);
       final second = d.getUint32(8, Endian.little);

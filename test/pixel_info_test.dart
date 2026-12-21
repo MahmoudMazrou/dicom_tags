@@ -67,21 +67,23 @@ void main() {
       });
     }
 
-    test('native RGB, planar, and 8 bit data in an OW element of a BE file',
-        () {
-      expectInfoMatches(
-        nativeImage(
-          [for (var i = 0; i < 24; i++) i * 9],
-          enc: Enc.explicitBe,
-          bitsAllocated: 8,
-          samplesPerPixel: 3,
-          photometric: 'YBR_FULL',
-          planar: 1,
-          frames: 2,
-          swapPixelPairs: true,
-        ),
-      );
-    });
+    test(
+      'native RGB, planar, and 8 bit data in an OW element of a BE file',
+      () {
+        expectInfoMatches(
+          nativeImage(
+            [for (var i = 0; i < 24; i++) i * 9],
+            enc: Enc.explicitBe,
+            bitsAllocated: 8,
+            samplesPerPixel: 3,
+            photometric: 'YBR_FULL',
+            planar: 1,
+            frames: 2,
+            swapPixelPairs: true,
+          ),
+        );
+      },
+    );
 
     test('RLE', () {
       final image = encapsulatedImage(
@@ -114,7 +116,7 @@ void main() {
 
     test('formats the core cannot decode', () {
       final image = encapsulatedImage(
-        '1.2.840.10008.1.2.4.90',
+        '1.2.840.10008.1.2.4.102',
         encapsulatedPixelData([
           [1, 2],
         ], enc),
@@ -123,8 +125,13 @@ void main() {
       expect(info.canDecode, isFalse);
       expect(
         () => info.decode(Uint8List(2)),
-        throwsA(isA<DicomImageException>()
-            .having((e) => e.message, 'message', contains('JPEG 2000'))),
+        throwsA(
+          isA<DicomImageException>().having(
+            (e) => e.message,
+            'message',
+            contains('1.2.840.10008.1.2.4.102'),
+          ),
+        ),
       );
     });
 
@@ -136,8 +143,14 @@ void main() {
         photometric: 'PALETTE COLOR',
         vr: 'OB',
         extra: [
-          paletteElements(enc,
-              red: red, green: red, blue: red, first: 0, bits: 8),
+          paletteElements(
+            enc,
+            red: red,
+            green: red,
+            blue: red,
+            first: 0,
+            bits: 8,
+          ),
         ],
       );
       final fileBuffer = image.tags[DicomTag.pixelData]!.rawBytes.buffer;
@@ -145,7 +158,7 @@ void main() {
       for (final table in [
         info.paletteRed,
         info.paletteGreen,
-        info.paletteBlue
+        info.paletteBlue,
       ]) {
         expect(table, isNotNull);
         expect(identical(table!.buffer, fileBuffer), isFalse);
@@ -198,7 +211,9 @@ void main() {
     test('decode of a short frame is a DicomImageException', () {
       final info = nativeImage([0, 1, 2, 3]).pixelInfo;
       expect(
-          () => info.decode(Uint8List(3)), throwsA(isA<DicomImageException>()));
+        () => info.decode(Uint8List(3)),
+        throwsA(isA<DicomImageException>()),
+      );
     });
   });
 }

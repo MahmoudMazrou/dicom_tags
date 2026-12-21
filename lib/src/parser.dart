@@ -200,10 +200,9 @@ class DicomParser {
     int length;
     // An element whose VR bytes are not a known VR is read as Implicit VR
     // (dictionary VR, 4 byte length), like mature toolkits do.
-    final explicit = _explicit &&
-        _knownVrs.contains(
-          String.fromCharCodes([_bytes[p], _bytes[p + 1]]),
-        );
+    final explicit =
+        _explicit &&
+        _knownVrs.contains(String.fromCharCodes([_bytes[p], _bytes[p + 1]]));
     if (explicit) {
       vr = String.fromCharCodes([_bytes[p], _bytes[p + 1]]);
       p += 2;
@@ -307,11 +306,7 @@ class DicomParser {
 
   /// Reads sequence items. For a defined-length sequence [limit] is its end;
   /// for an undefined-length one it is the end of the enclosing data.
-  List<DicomTags> _readItems(
-    int limit,
-    int depth, {
-    required bool undefined,
-  }) {
+  List<DicomTags> _readItems(int limit, int depth, {required bool undefined}) {
     final items = <DicomTags>[];
     while (true) {
       if (!undefined && _pos >= limit) break;

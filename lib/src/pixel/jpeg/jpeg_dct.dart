@@ -68,8 +68,7 @@ const List<int> _zigzag = [
 JpegDctImage decodeJpegDct(
   Uint8List data, {
   JpegColorHint hint = JpegColorHint.ycc,
-}) =>
-    _JpegDecoder(data, hint).decode();
+}) => _JpegDecoder(data, hint).decode();
 
 class _Comp {
   _Comp(this.id, this.h, this.v, this.quantId);
@@ -428,8 +427,10 @@ class _JpegDecoder {
       if (!c.seen) {
         final q = quant[c.quantId];
         if (q == null) {
-          throw const DicomImageException('JPEG uses a missing quantization '
-              'table');
+          throw const DicomImageException(
+            'JPEG uses a missing quantization '
+            'table',
+          );
         }
         c.quant = q;
         c.seen = true;
@@ -543,8 +544,10 @@ class _JpegDecoder {
         }
         k += run;
         if (k > 63) {
-          throw const DicomImageException('JPEG block has too many '
-              'coefficients');
+          throw const DicomImageException(
+            'JPEG block has too many '
+            'coefficients',
+          );
         }
         coefs[at + _zigzag[k]] = r.extend(size);
         k++;
@@ -589,8 +592,10 @@ class _JpegDecoder {
         }
         k += run;
         if (k > se) {
-          throw const DicomImageException('JPEG block has too many '
-              'coefficients');
+          throw const DicomImageException(
+            'JPEG block has too many '
+            'coefficients',
+          );
         }
         coefs[at + _zigzag[k]] = r.extend(size) * (1 << al);
         k++;
@@ -633,8 +638,10 @@ class _JpegDecoder {
         }
         if (value != 0) {
           if (k > se) {
-            throw const DicomImageException('JPEG block has too many '
-                'coefficients');
+            throw const DicomImageException(
+              'JPEG block has too many '
+              'coefficients',
+            );
           }
           coefs[at + _zigzag[k]] = value;
         }
@@ -770,8 +777,18 @@ class _JpegDecoder {
     final realBlocksH = (c.height + 7) >> 3;
     for (var by = 0; by < realBlocksH; by++) {
       for (var bx = 0; bx < realBlocksW; bx++) {
-        _idct(coefs, (by * c.blocksW + bx) * 64, q, ws, plane,
-            by * 8 * stride + bx * 8, stride, pass1, center, maxVal);
+        _idct(
+          coefs,
+          (by * c.blocksW + bx) * 64,
+          q,
+          ws,
+          plane,
+          by * 8 * stride + bx * 8,
+          stride,
+          pass1,
+          center,
+          maxVal,
+        );
       }
     }
     return _upsample(plane, stride, c);

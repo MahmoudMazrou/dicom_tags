@@ -10,12 +10,12 @@ import 'support/jpeg_lossless_encoder.dart';
 import 'support/rle_encoder.dart';
 
 Matcher imageError([String? text]) => throwsA(
-      isA<DicomImageException>().having(
-        (e) => e.message,
-        'message',
-        text == null ? isNotEmpty : contains(text),
-      ),
-    );
+  isA<DicomImageException>().having(
+    (e) => e.message,
+    'message',
+    text == null ? isNotEmpty : contains(text),
+  ),
+);
 
 /// Parses a dataset made of [attributes] and a native pixel element.
 DicomImage fromAttributes(Uint8List attributes, {List<int>? pixels}) {
@@ -103,9 +103,11 @@ void main() {
       '1.2.840.10008.1.2.4.51': true,
       '1.2.840.10008.1.2.4.80': true,
       '1.2.840.10008.1.2.4.81': true,
-      '1.2.840.10008.1.2.4.90': false,
-      '1.2.840.10008.1.2.4.91': false,
-      '1.2.840.10008.1.2.4.201': false,
+      // JPEG 2000 and HTJ2K: the bundled OpenJPEG decoder.
+      '1.2.840.10008.1.2.4.90': true,
+      '1.2.840.10008.1.2.4.91': true,
+      '1.2.840.10008.1.2.4.201': true,
+      '1.2.840.10008.1.2.4.102': false,
       '1.2.840.10008.1.2.4.100': false,
     };
     decodable.forEach((uid, expected) {
@@ -116,10 +118,7 @@ void main() {
                 imageFile(
                   uid,
                   imageElements(syntaxEnc(uid)),
-                  nativePixelData(
-                    List.filled(8, 0),
-                    syntaxEnc(uid),
-                  ),
+                  nativePixelData(List.filled(8, 0), syntaxEnc(uid)),
                 ),
               )
             : encapsulatedImage(
@@ -131,10 +130,7 @@ void main() {
         expect(image.canDecode, expected);
         expect(image.transferSyntaxUid, uid);
         if (!expected) {
-          expect(
-            () => image.decodeFrame(0),
-            imageError(uid),
-          );
+          expect(() => image.decodeFrame(0), imageError(uid));
           expect(() => image.renderRgba(0), imageError(uid));
           // The encoded bytes are still available for an external decoder.
           expect(image.encodedFrame(0), [1, 2, 3, 4]);
@@ -144,30 +140,32 @@ void main() {
 
     test('the message names the syntax and the way out', () {
       final image = encapsulatedImage(
-        '1.2.840.10008.1.2.4.90',
+        '1.2.840.10008.1.2.4.102',
         encapsulatedPixelData([
           [1, 2],
         ], enc),
       );
       expect(
         () => image.decodeFrame(0),
-        imageError('JPEG 2000 (1.2.840.10008.1.2.4.90)'),
+        imageError('Transfer syntax (1.2.840.10008.1.2.4.102)'),
       );
       expect(() => image.decodeFrame(0), imageError('frameFromPixels'));
     });
 
-    test('a dataset without a transfer syntax is Implicit VR Little Endian',
-        () {
-      final image = DicomImage.parse(
-        concat([
-          imageElements(Enc.implicitLe),
-          nativePixelData(List.filled(8, 0), Enc.implicitLe),
-        ]),
-      );
-      expect(image.transferSyntaxUid, '1.2.840.10008.1.2');
-      expect(image.compression, DicomCompression.none);
-      expect(image.canDecode, isTrue);
-    });
+    test(
+      'a dataset without a transfer syntax is Implicit VR Little Endian',
+      () {
+        final image = DicomImage.parse(
+          concat([
+            imageElements(Enc.implicitLe),
+            nativePixelData(List.filled(8, 0), Enc.implicitLe),
+          ]),
+        );
+        expect(image.transferSyntaxUid, '1.2.840.10008.1.2');
+        expect(image.compression, DicomCompression.none);
+        expect(image.canDecode, isTrue);
+      },
+    );
   });
 
   group('image attributes', () {
@@ -242,7 +240,8 @@ void main() {
     test('Bits Stored above Bits Allocated', () {
       expect(
         () => fromAttributes(
-            imageElements(enc, bitsAllocated: 8, bitsStored: 12)),
+          imageElements(enc, bitsAllocated: 8, bitsStored: 12),
+        ),
         imageError('Bits Stored'),
       );
     });
@@ -339,14 +338,15 @@ void main() {
 
     test('an unknown Photometric Interpretation', () {
       final image = fromAttributes(
-        imageElements(enc,
-            photometric: 'YBR_PARTIAL_420', samples: 3, bitsAllocated: 8),
+        imageElements(
+          enc,
+          photometric: 'YBR_PARTIAL_420',
+          samples: 3,
+          bitsAllocated: 8,
+        ),
         pixels: List.filled(64, 0),
       );
-      expect(
-        () => image.decodeFrame(0),
-        imageError('YBR_PARTIAL_420'),
-      );
+      expect(() => image.decodeFrame(0), imageError('YBR_PARTIAL_420'));
     });
 
     test('RGB with one sample per pixel', () {
@@ -386,7 +386,7 @@ void main() {
       final image = encapsulatedImage(
         rleSyntax,
         encapsulatedPixelData([
-          rleFrame([List.filled(4, 1)], 1)
+          rleFrame([List.filled(4, 1)], 1),
         ], enc),
         bitsAllocated: 8,
         samplesPerPixel: 3,
@@ -400,25 +400,25 @@ void main() {
     final random = Random(99);
 
     Uint8List palette() => imageFile(
-          explicitLeSyntax,
-          imageElements(
+      explicitLeSyntax,
+      imageElements(
+        enc,
+        bitsAllocated: 8,
+        photometric: 'PALETTE COLOR',
+        rows: 4,
+        cols: 4,
+        extra: [
+          paletteElements(
             enc,
-            bitsAllocated: 8,
-            photometric: 'PALETTE COLOR',
-            rows: 4,
-            cols: 4,
-            extra: [
-              paletteElements(
-                enc,
-                red: List.generate(256, (i) => i * 256),
-                green: List.generate(256, (i) => i * 100),
-                blue: List.generate(256, (i) => 65535 - i),
-                first: 0,
-              ),
-            ],
+            red: List.generate(256, (i) => i * 256),
+            green: List.generate(256, (i) => i * 100),
+            blue: List.generate(256, (i) => 65535 - i),
+            first: 0,
           ),
-          nativePixelData(List.generate(16, (i) => i * 3), enc, vr: 'OB'),
-        );
+        ],
+      ),
+      nativePixelData(List.generate(16, (i) => i * 3), enc, vr: 'OB'),
+    );
 
     final samples = <String, Uint8List>{
       'native 16 bit': imageFile(
@@ -436,10 +436,7 @@ void main() {
           samples: 3,
           photometric: 'YBR_FULL_422',
         ),
-        nativePixelData(
-          List.generate(32, (i) => i * 5),
-          Enc.explicitBe,
-        ),
+        nativePixelData(List.generate(32, (i) => i * 5), Enc.explicitBe),
       ),
       'palette': palette(),
       'RLE': imageFile(

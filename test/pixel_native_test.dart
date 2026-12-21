@@ -9,11 +9,7 @@ import 'support/images.dart';
 void main() {
   group('native gray', () {
     test('8 bit unsigned', () {
-      final image = nativeImage(
-        [0, 1, 127, 255],
-        bitsAllocated: 8,
-        vr: 'OB',
-      );
+      final image = nativeImage([0, 1, 127, 255], bitsAllocated: 8, vr: 'OB');
       expect(image.bitsAllocated, 8);
       expect(image.canDecode, isTrue);
       final frame = image.decodeFrame(0);
@@ -57,24 +53,32 @@ void main() {
           bitsAllocated: 32,
           pixelRepresentation: 1,
         );
-        expect(
-          storedValues(image.decodeFrame(0)),
-          [-2147483648, -1, 0, 2147483647],
-        );
+        expect(storedValues(image.decodeFrame(0)), [
+          -2147483648,
+          -1,
+          0,
+          2147483647,
+        ]);
       });
     }
 
-    test('32 bit unsigned: values up to 2^31 - 1 are exact, larger saturate',
-        () {
-      final image = nativeImage(
-        [0, 70000, 2147483647, 4294967295],
-        bitsAllocated: 32,
-      );
-      expect(
-        storedValues(image.decodeFrame(0)),
-        [0, 70000, 2147483647, 2147483647],
-      );
-    });
+    test(
+      '32 bit unsigned: values up to 2^31 - 1 are exact, larger saturate',
+      () {
+        final image = nativeImage([
+          0,
+          70000,
+          2147483647,
+          4294967295,
+        ], bitsAllocated: 32);
+        expect(storedValues(image.decodeFrame(0)), [
+          0,
+          70000,
+          2147483647,
+          2147483647,
+        ]);
+      },
+    );
 
     test('32 bit with 24 bits stored masks and sign extends', () {
       final image = nativeImage(
@@ -83,22 +87,23 @@ void main() {
         bitsStored: 24,
         pixelRepresentation: 1,
       );
-      expect(
-        storedValues(image.decodeFrame(0)),
-        [-8388608, 8388607, 1, -1],
-      );
+      expect(storedValues(image.decodeFrame(0)), [-8388608, 8388607, 1, -1]);
     });
 
-    test('12 bits stored in 16: garbage in the unused high bits is ignored',
-        () {
-      final image = nativeImage(
-        [0xF000 | 0, 0xA000 | 1, 0x5000 | 2047, 0xFFFF],
-        bitsStored: 12,
-      );
-      expect(image.bitsStored, 12);
-      expect(image.highBit, 11);
-      expect(storedValues(image.decodeFrame(0)), [0, 1, 2047, 4095]);
-    });
+    test(
+      '12 bits stored in 16: garbage in the unused high bits is ignored',
+      () {
+        final image = nativeImage([
+          0xF000 | 0,
+          0xA000 | 1,
+          0x5000 | 2047,
+          0xFFFF,
+        ], bitsStored: 12);
+        expect(image.bitsStored, 12);
+        expect(image.highBit, 11);
+        expect(storedValues(image.decodeFrame(0)), [0, 1, 2047, 4095]);
+      },
+    );
 
     test('12 bits stored, signed: sign extension ignores garbage', () {
       // -2048, -1, 0, 2047 in 12 bits, with other bits set around them.
@@ -204,10 +209,20 @@ void main() {
     });
 
     test('multi-frame: every frame is read and sliced separately', () {
-      final image = nativeImage(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        frames: 3,
-      );
+      final image = nativeImage([
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+      ], frames: 3);
       expect(image.frameCount, 3);
       expect(storedValues(image.decodeFrame(0)), [1, 2, 3, 4]);
       expect(storedValues(image.decodeFrame(1)), [5, 6, 7, 8]);
@@ -250,10 +265,12 @@ void main() {
         imageElements(enc),
         nativePixelData(packSamples([1, 258, 3, 65535], 2), enc),
       ]);
-      expect(
-        storedValues(DicomImage.parse(bytes).decodeFrame(0)),
-        [1, 258, 3, 65535],
-      );
+      expect(storedValues(DicomImage.parse(bytes).decodeFrame(0)), [
+        1,
+        258,
+        3,
+        65535,
+      ]);
     });
   });
 
@@ -300,10 +317,7 @@ void main() {
         vr: 'OB',
       );
       expect(image.planarConfiguration, 1);
-      expect(
-        image.decodeFrame(0).rgb,
-        [1, 5, 9, 2, 6, 10, 3, 7, 11, 4, 8, 12],
-      );
+      expect(image.decodeFrame(0).rgb, [1, 5, 9, 2, 6, 10, 3, 7, 11, 4, 8, 12]);
     });
 
     test('RGB planar, two frames', () {
@@ -319,10 +333,20 @@ void main() {
         frames: 2,
         vr: 'OB',
       );
-      expect(
-        image.decodeFrame(1).rgb,
-        [21, 25, 29, 22, 26, 30, 23, 27, 31, 24, 28, 32],
-      );
+      expect(image.decodeFrame(1).rgb, [
+        21,
+        25,
+        29,
+        22,
+        26,
+        30,
+        23,
+        27,
+        31,
+        24,
+        28,
+        32,
+      ]);
     });
 
     test('RGB in a big endian dataset (OB) is not swapped', () {
@@ -337,22 +361,34 @@ void main() {
       expect(image.decodeFrame(0).rgb, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     });
 
-    test('8 bit data in an OW element of a big endian dataset is word swapped',
-        () {
-      final image = nativeImage(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        enc: Enc.explicitBe,
-        bitsAllocated: 8,
-        samplesPerPixel: 3,
-        photometric: 'RGB',
-        swapPixelPairs: true,
-      );
-      expect(image.decodeFrame(0).rgb, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-      expect(
-        image.encodedFrame(0),
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-      );
-    });
+    test(
+      '8 bit data in an OW element of a big endian dataset is word swapped',
+      () {
+        final image = nativeImage(
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          enc: Enc.explicitBe,
+          bitsAllocated: 8,
+          samplesPerPixel: 3,
+          photometric: 'RGB',
+          swapPixelPairs: true,
+        );
+        expect(image.decodeFrame(0).rgb, [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+        ]);
+        expect(image.encodedFrame(0), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      },
+    );
 
     test('8 bit gray in an OW element of a big endian dataset', () {
       final image = nativeImage(
@@ -524,8 +560,13 @@ void main() {
         photometric: 'PALETTE COLOR',
         vr: 'OB',
         extra: [
-          paletteElements(Enc.explicitLe,
-              red: red, green: green, blue: blue, first: 0),
+          paletteElements(
+            Enc.explicitLe,
+            red: red,
+            green: green,
+            blue: blue,
+            first: 0,
+          ),
         ],
       );
       expect(image.isColor, isTrue);
@@ -638,8 +679,13 @@ void main() {
         photometric: 'PALETTE COLOR',
         vr: 'OB',
         extra: [
-          paletteElements(Enc.explicitBe,
-              red: red, green: green, blue: blue, first: 0),
+          paletteElements(
+            Enc.explicitBe,
+            red: red,
+            green: green,
+            blue: blue,
+            first: 0,
+          ),
         ],
       );
       expect(image.decodeFrame(0).rgb!.sublist(0, 6), [0, 255, 1, 3, 252, 2]);
@@ -654,8 +700,13 @@ void main() {
       );
       expect(
         () => image.decodeFrame(0),
-        throwsA(isA<DicomImageException>()
-            .having((e) => e.message, 'message', contains('PALETTE COLOR'))),
+        throwsA(
+          isA<DicomImageException>().having(
+            (e) => e.message,
+            'message',
+            contains('PALETTE COLOR'),
+          ),
+        ),
       );
     });
 
