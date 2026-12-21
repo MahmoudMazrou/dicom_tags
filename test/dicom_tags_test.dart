@@ -197,12 +197,13 @@ void main() {
       expect(d[DicomTag.pixelData]!.vr, 'OB');
       expect(d.value(DicomTag.instanceNumber), 9);
     });
-    test('Deflated Explicit VR Little Endian is unsupported', () {
+    test('Deflated Explicit VR Little Endian with plain data is an error', () {
+      // The dataset must be deflated (see deflate_test.dart).
       final bytes = part10(
         '1.2.840.10008.1.2.1.99',
         sampleDataset(Enc.explicitLe),
       );
-      expect(() => DicomTags.parse(bytes), throwsUnsupportedError);
+      expect(() => DicomTags.parse(bytes), throwsA(isA<DicomParseException>()));
     });
   });
 
@@ -678,9 +679,7 @@ void main() {
         try {
           DicomTags.parse(bytes, stopBeforePixelData: i.isEven);
         } on DicomParseException {
-          // expected
-        } on UnsupportedError {
-          // a mutation may select the deflated syntax
+          // expected, also when a mutation selects the deflated syntax
         }
       }
     });

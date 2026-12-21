@@ -5,6 +5,7 @@ import 'dicom_dictionary.dart';
 import 'dicom_element.dart';
 import 'dicom_tags.dart';
 import 'exceptions.dart';
+import 'inflate.dart';
 import 'person_name.dart';
 
 const int _pixelTag = 0x7FE00010;
@@ -50,8 +51,8 @@ class DicomParser {
   /// Maximum sequence nesting.
   final int maxDepth;
 
-  final Uint8List _bytes;
-  late final ByteData _data;
+  Uint8List _bytes;
+  late ByteData _data;
 
   int _pos = 0;
   bool _little = true;
@@ -89,10 +90,9 @@ class DicomParser {
         _explicit = true;
         _little = false;
       case '1.2.840.10008.1.2.1.99':
-        throw UnsupportedError(
-          'Deflated Explicit VR Little Endian (1.2.840.10008.1.2.1.99) '
-          'is not supported yet.',
-        );
+        _inflateDataset();
+        _explicit = true;
+        _little = true;
       case null:
         _detectSyntax();
       default:
@@ -103,6 +103,44 @@ class DicomParser {
     if (syntax != null) _checkFirstElement();
     _readDataset(elements, _len, 0, untilDelimiter: false);
     return DicomTags.fromElements(elements, hasPixelData: _pixelReached);
+  }
+
+  /// Deflated Explicit VR Little Endian (PS3.5 A.5): everything after the
+  /// file meta group is raw DEFLATE. Replaces the input with the meta group
+  /// followed by the inflated dataset, so offsets past [_pos] refer to the
+  /// inflated bytes from here on.
+  void _inflateDataset() {
+    final start = _pos;
+    final deflated = Uint8List.sublistView(_bytes, start);
+    Uint8List dataset;
+    try {
+      dataset = inflate(deflated);
+    } on InflateException catch (e) {
+      // Some writers wrap the stream in a zlib header (RFC 1950) although the
+      // standard asks for raw DEFLATE. Accept that too.
+      final zlib =
+          deflated.length > 2 &&
+          deflated[0] & 0x0F == 8 &&
+          ((deflated[0] << 8) | deflated[1]) % 31 == 0;
+      if (!zlib) {
+        throw DicomParseException(
+          'Invalid deflated dataset: ${e.message}',
+          start,
+        );
+      }
+      try {
+        dataset = inflate(Uint8List.sublistView(deflated, 2));
+      } on InflateException {
+        throw DicomParseException(
+          'Invalid deflated dataset: ${e.message}',
+          start,
+        );
+      }
+    }
+    _bytes = Uint8List(start + dataset.length)
+      ..setRange(0, start, _bytes)
+      ..setRange(start, start + dataset.length, dataset);
+    _data = ByteData.sublistView(_bytes);
   }
 
   /// Guesses explicit/implicit VR and byte order of a dataset without a

@@ -30,8 +30,10 @@ class DicomTags {
   ///
   /// [maxSequenceDepth] limits sequence nesting.
   ///
-  /// Throws [DicomParseException] for truncated or invalid input and
-  /// [UnsupportedError] for Deflated Explicit VR Little Endian.
+  /// Deflated Explicit VR Little Endian datasets are inflated first; offsets
+  /// in exceptions past the file meta group then count in the inflated bytes.
+  ///
+  /// Throws [DicomParseException] for truncated or invalid input.
   static DicomTags parse(
     List<int> bytes, {
     bool stopBeforePixelData = true,

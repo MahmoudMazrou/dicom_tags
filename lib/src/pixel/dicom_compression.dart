@@ -5,7 +5,8 @@ enum DicomCompression {
   /// Explicit VR BE.
   none,
 
-  /// Deflated Explicit VR Little Endian: the whole dataset is zlib-deflated.
+  /// Deflated Explicit VR Little Endian: the dataset after the file meta
+  /// group is deflated. It is inflated when parsing, so its pixels are native.
   deflate,
 
   /// RLE Lossless.

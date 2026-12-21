@@ -155,7 +155,8 @@ class DicomPixelInfo {
     paletteBlue: paletteBlue,
   );
 
-  /// Whether the built-in codecs decode this image: uncompressed, RLE Lossless,
+  /// Whether the built-in codecs decode this image: uncompressed (also from a
+  /// deflated dataset), RLE Lossless,
   /// JPEG Lossless, JPEG Baseline, JPEG Extended, JPEG-LS, and JPEG 2000 and
   /// HTJ2K where the native OpenJPEG library is available (not on the web).
   bool get canDecode => _builtIn || _openJpeg.canDecode(this);
@@ -166,6 +167,7 @@ class DicomPixelInfo {
 
   bool get _builtIn =>
       compression == DicomCompression.none ||
+      compression == DicomCompression.deflate ||
       compression == DicomCompression.rle ||
       compression == DicomCompression.jpegLossless ||
       compression == DicomCompression.jpegBaseline ||
@@ -197,6 +199,8 @@ class DicomPixelInfo {
   }) {
     switch (compression) {
       case DicomCompression.none:
+      // The dataset was inflated when parsing: the pixels are native.
+      case DicomCompression.deflate:
         final layout = pixelLayout(this)..checkSupported();
         return layout.build(encodedFrame);
       case DicomCompression.rle:
@@ -208,7 +212,6 @@ class DicomPixelInfo {
         return _decodeJpegDct(encodedFrame);
       case DicomCompression.jpegLs:
         return _decodeJpegLs(encodedFrame);
-      case DicomCompression.deflate:
       case DicomCompression.jpeg2000:
       case DicomCompression.other:
         final decoder = _pick(decoders);
