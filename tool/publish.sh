@@ -20,7 +20,7 @@ args=("$@")
 case "$pkg" in
   core)
     cd "$root"
-    exec dart pub publish "${args[@]}"
+    exec dart pub publish ${args[@]+"${args[@]}"}
     ;;
   viewer) pub=(flutter pub publish) ;;
   codecs) pub=(dart pub publish) ;;
@@ -37,4 +37,4 @@ find "$tmp" -name pubspec_overrides.yaml -delete
 
 echo "Publishing $pkg from a clean copy in $tmp"
 cd "$tmp"
-"${pub[@]}" "${args[@]}"
+"${pub[@]}" ${args[@]+"${args[@]}"}
