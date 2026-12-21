@@ -7,17 +7,14 @@ import 'support/builder.dart';
 import 'support/images.dart';
 
 /// Pixel Value Transformation Sequence with one item.
-Uint8List rescaleGroup(Enc enc, String slope, String intercept) => seqEl(
-      0x00289145,
-      [
-        concat([
-          strEl(0x00281052, 'DS', intercept, enc),
-          strEl(0x00281053, 'DS', slope, enc),
-          strEl(0x00281054, 'LO', 'HU', enc),
-        ]),
-      ],
-      enc,
-    );
+Uint8List rescaleGroup(Enc enc, String slope, String intercept) =>
+    seqEl(0x00289145, [
+      concat([
+        strEl(0x00281052, 'DS', intercept, enc),
+        strEl(0x00281053, 'DS', slope, enc),
+        strEl(0x00281054, 'LO', 'HU', enc),
+      ]),
+    ], enc);
 
 /// Frame VOI LUT Sequence with one item.
 Uint8List voiGroup(
@@ -26,28 +23,20 @@ Uint8List voiGroup(
   String width, {
   String? name,
   String? function,
-}) =>
-    seqEl(
-      0x00289132,
-      [
-        concat([
-          strEl(0x00281050, 'DS', center, enc),
-          strEl(0x00281051, 'DS', width, enc),
-          if (name != null) strEl(0x00281055, 'LO', name, enc),
-          if (function != null) strEl(0x00281056, 'CS', function, enc),
-        ]),
-      ],
-      enc,
-    );
+}) => seqEl(0x00289132, [
+  concat([
+    strEl(0x00281050, 'DS', center, enc),
+    strEl(0x00281051, 'DS', width, enc),
+    if (name != null) strEl(0x00281055, 'LO', name, enc),
+    if (function != null) strEl(0x00281056, 'CS', function, enc),
+  ]),
+], enc);
 
 Uint8List shared(Enc enc, List<Uint8List> parts) =>
     seqEl(0x52009229, [concat(parts)], enc);
 
-Uint8List perFrame(Enc enc, List<List<Uint8List>> frames) => seqEl(
-      0x52009230,
-      [for (final f in frames) concat(f)],
-      enc,
-    );
+Uint8List perFrame(Enc enc, List<List<Uint8List>> frames) =>
+    seqEl(0x52009230, [for (final f in frames) concat(f)], enc);
 
 void main() {
   for (final enc in [Enc.explicitLe, Enc.implicitLe, Enc.explicitBe]) {
@@ -77,7 +66,9 @@ void main() {
       expect(frame.voiFunction, DicomVoiFunction.linearExact);
       expect(frame.valueAt(0, 0), 4 - 1024);
       expect(
-          image.defaultWindow(frame), const DicomWindow(49, 102, name: 'Soft'));
+        image.defaultWindow(frame),
+        const DicomWindow(49, 102, name: 'Soft'),
+      );
     });
   }
 

@@ -95,6 +95,7 @@ class DicomWindow {
   int get hashCode => Object.hash(center, width, name);
 
   @override
-  String toString() => 'DicomWindow(${name == null ? '' : '$name, '}'
+  String toString() =>
+      'DicomWindow(${name == null ? '' : '$name, '}'
       'C $center, W $width)';
 }

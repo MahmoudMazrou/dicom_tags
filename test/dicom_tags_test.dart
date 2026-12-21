@@ -97,7 +97,8 @@ void main() {
       final padded = Uint8List(bytes.length + 20)
         ..setRange(7, 7 + bytes.length, bytes);
       expectSample(
-          DicomTags.parse(Uint8List.sublistView(padded, 7, 7 + bytes.length)));
+        DicomTags.parse(Uint8List.sublistView(padded, 7, 7 + bytes.length)),
+      );
     });
   });
 
@@ -138,14 +139,10 @@ void main() {
       final ds = concat([
         fdEl(0x00181050, 2.5, e),
         el(0x00280106, 'SS', u16(0xFFFE, little: false), e),
-        el(
-            0x00209165,
-            'AT',
-            [
-              ...u16(0x0010, little: false),
-              ...u16(0x0020, little: false),
-            ],
-            e),
+        el(0x00209165, 'AT', [
+          ...u16(0x0010, little: false),
+          ...u16(0x0020, little: false),
+        ], e),
       ]);
       final d = DicomTags.parse(part10(explicitBe, ds));
       expect(d.value(0x00181050), 2.5);
@@ -238,9 +235,9 @@ void main() {
   group('sequences', () {
     const sq = 0x00081140; // ReferencedImageSequence
     Uint8List refItem(Enc e, String uid) => concat([
-          strEl(0x00081150, 'UI', '1.2.840.10008.5.1.4.1.1.2', e),
-          strEl(0x00081155, 'UI', uid, e),
-        ]);
+      strEl(0x00081150, 'UI', '1.2.840.10008.5.1.4.1.1.2', e),
+      strEl(0x00081155, 'UI', uid, e),
+    ]);
 
     final syntaxes = {
       'explicit LE': (explicitLe, Enc.explicitLe),
@@ -251,40 +248,34 @@ void main() {
       final (ts, enc) = syntax.value;
       for (final undefSeq in [false, true]) {
         for (final undefItems in [false, true]) {
-          test(
-            '${syntax.key}: ${undefSeq ? 'undefined' : 'defined'} sequence, '
-            '${undefItems ? 'undefined' : 'defined'} items',
-            () {
-              final ds = concat([
-                strEl(0x00080060, 'CS', 'CT', enc),
-                seqEl(
-                  sq,
-                  [refItem(enc, '1.1'), refItem(enc, '2.2')],
-                  enc,
-                  undefinedSeq: undefSeq,
-                  undefinedItems: undefItems,
-                ),
-                strEl(0x00100020, 'LO', 'AFTER', enc),
-              ]);
-              final d = DicomTags.parse(part10(ts, ds));
-              final e = d[sq]!;
-              expect(e.vr, 'SQ');
-              expect(e.isSequence, isTrue);
-              expect(e.items, hasLength(2));
-              expect(
-                e.items[0].value(DicomTag.referencedSopInstanceUid),
-                '1.1',
-              );
-              expect(
-                d.sequence(sq)[1].value(DicomTag.referencedSopInstanceUid),
-                '2.2',
-              );
-              expect(e.value, isA<List<DicomTags>>());
-              expect(e.displayValue, '<2 items>');
-              expect(d.patientId, 'AFTER');
-              expect(d.modality, 'CT');
-            },
-          );
+          test('${syntax.key}: ${undefSeq ? 'undefined' : 'defined'} sequence, '
+              '${undefItems ? 'undefined' : 'defined'} items', () {
+            final ds = concat([
+              strEl(0x00080060, 'CS', 'CT', enc),
+              seqEl(
+                sq,
+                [refItem(enc, '1.1'), refItem(enc, '2.2')],
+                enc,
+                undefinedSeq: undefSeq,
+                undefinedItems: undefItems,
+              ),
+              strEl(0x00100020, 'LO', 'AFTER', enc),
+            ]);
+            final d = DicomTags.parse(part10(ts, ds));
+            final e = d[sq]!;
+            expect(e.vr, 'SQ');
+            expect(e.isSequence, isTrue);
+            expect(e.items, hasLength(2));
+            expect(e.items[0].value(DicomTag.referencedSopInstanceUid), '1.1');
+            expect(
+              d.sequence(sq)[1].value(DicomTag.referencedSopInstanceUid),
+              '2.2',
+            );
+            expect(e.value, isA<List<DicomTags>>());
+            expect(e.displayValue, '<2 items>');
+            expect(d.patientId, 'AFTER');
+            expect(d.modality, 'CT');
+          });
         }
       }
     }
@@ -333,10 +324,7 @@ void main() {
 
     test('nesting depth is capped', () {
       final bytes = part10(explicitLe, nested(40, Enc.explicitLe));
-      expect(
-        () => DicomTags.parse(bytes),
-        throwsA(isA<DicomParseException>()),
-      );
+      expect(() => DicomTags.parse(bytes), throwsA(isA<DicomParseException>()));
       expect(
         DicomTags.parse(bytes, maxSequenceDepth: 64).sequence(sq),
         hasLength(1),

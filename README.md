@@ -1,8 +1,8 @@
 <h1 align="center">dicom_tags</h1>
 
 <p align="center">
-  <b>Read DICOM tags and decode medical images in pure Dart.</b><br>
-  No dependencies. No native code. Android, iOS, web, desktop and server.
+  <b>DICOM for Flutter in one package: read tags, decode every common image format, and show it.</b><br>
+  CT, MR, X-ray, ultrasound, nuclear medicine. Android, iOS, web, macOS, Windows and Linux.
 </p>
 
 <p align="center">
@@ -19,9 +19,10 @@
 
 ## Why dicom_tags
 
-- **Pure Dart, zero dependencies.** No Flutter, no `dart:io`, no FFI in the library. One code path on every platform, web included.
+- **One package, everything included.** Tag parsing, image decoding (JPEG 2000 too), windowing and a ready Flutter viewer widget. One dependency, one import.
 - **Metadata first.** Parsing stops before Pixel Data by default, so gallery and listing screens stay fast (about 0.16 ms for a 512-element header).
-- **Real image decoding.** Uncompressed, RLE, JPEG Lossless, JPEG Baseline/Extended (sequential and progressive) and JPEG-LS, written in Dart and checked against libjpeg-turbo and pydicom.
+- **Real image decoding.** Uncompressed, RLE, JPEG Lossless, JPEG Baseline/Extended (sequential and progressive) and JPEG-LS in pure Dart, checked against libjpeg-turbo and pydicom. JPEG 2000 and HTJ2K through bundled OpenJPEG, built for you.
+- **Flutter viewer.** `DicomViewer` with zoom, pan, window/level by drag, cine playback, series scrolling, a pixel probe (HU) and thumbnails. Decoding runs off the UI isolate.
 - **Clinical windowing.** VOI LUT functions from PS3.3 C.11.2 (`LINEAR`, `LINEAR_EXACT`, `SIGMOID`), CT presets, rescale to Hounsfield units, `MONOCHROME1` inversion, palette color.
 - **Tested on real studies.** All 1115 files (1261 frames) of the six public sample studies on dicomlibrary.com decode to identical pixels on the Dart VM, the iOS simulator and an Android emulator.
 - **Defensive.** Bad input throws `DicomParseException` or `DicomImageException` with a clear message. It never loops forever and never allocates from a corrupt length.
@@ -43,12 +44,15 @@
 | JPEG Lossless, First-Order Prediction (SV1) | `1.2.840.10008.1.2.4.70` | ✅ | ✅ |
 | JPEG-LS Lossless | `1.2.840.10008.1.2.4.80` | ✅ | ✅ |
 | JPEG-LS Near-Lossless | `1.2.840.10008.1.2.4.81` | ✅ | ✅ |
-| JPEG 2000 (`.4.90` to `.4.93`) | `1.2.840.10008.1.2.4.9x` | ✅ | 🧩 with [`dicom_tags_codecs`](https://pub.dev/packages/dicom_tags_codecs) |
-| HTJ2K (`.4.201` to `.4.203`) | `1.2.840.10008.1.2.4.20x` | ✅ | 🧩 with [`dicom_tags_codecs`](https://pub.dev/packages/dicom_tags_codecs) |
-| Video (MPEG-2, MPEG-4, HEVC) | `1.2.840.10008.1.2.4.1xx` | ✅ | ❌ |
+| JPEG 2000 Lossless and lossy | `1.2.840.10008.1.2.4.90`, `.4.91` | ✅ | ✅ ¹ |
+| JPEG 2000 Part 2 Multi-component | `1.2.840.10008.1.2.4.92`, `.4.93` | ✅ | ✅ ¹ |
+| High-Throughput JPEG 2000 (HTJ2K) | `1.2.840.10008.1.2.4.201` to `.4.203` | ✅ | ✅ ¹ |
+| Video (MPEG-2, MPEG-4, HEVC) | `1.2.840.10008.1.2.4.1xx` | ✅ | 🧩 |
 | Deflated Explicit VR Little Endian | `1.2.840.10008.1.2.1.99` | ❌ | ❌ |
 
-✅ built in · 🧩 through a [plug-in decoder](#plug-in-decoders) · ❌ not supported (throws a clear exception)
+✅ built in · 🧩 through your own [plug-in decoder](#plug-in-decoders) · ❌ not supported (throws a clear exception)
+
+¹ Native OpenJPEG 2.5.4, on Android, iOS, macOS, Windows and Linux. Not on the web, where `isJpeg2000Supported` is false.
 
 ### Pixel data
 
@@ -63,10 +67,18 @@
 ## Installation
 
 ```sh
-dart pub add dicom_tags
+flutter pub add dicom_tags
 ```
 
-Requires Dart 3.4 or newer. Works in Flutter apps too (`flutter pub add dicom_tags`).
+Requires Flutter 3.38 (Dart 3.10) or newer. The JPEG 2000 decoder is compiled
+from C by a Dart build hook when you build your app, with the compiler Flutter
+already uses: Xcode on Apple platforms, the Android NDK, Visual Studio with the
+C++ workload on Windows, `clang` or `gcc` on Linux. There is nothing else to set up.
+
+| Import | What you get |
+| --- | --- |
+| `package:dicom_tags/dicom_tags.dart` | Tags, images, windowing, JPEG 2000. No Flutter UI, so it also runs in isolates, tests and `dart run` scripts |
+| `package:dicom_tags/viewer.dart` | Everything above plus the Flutter widgets: `DicomViewer`, `DicomViewerController`, `DicomViewerToolbar`, `DicomThumbnail` |
 
 ## Quick start
 
@@ -79,6 +91,14 @@ print(dicom.patientName);                    // PersonName? (family, given, ...)
 print(dicom.modality);                       // CT
 print('${dicom.columns} x ${dicom.rows}');   // 512 x 512
 print(dicom[DicomTag.studyDescription]?.value);
+```
+
+Show a file in a Flutter app:
+
+```dart
+import 'package:dicom_tags/viewer.dart';
+
+DicomViewer(bytes: bytes) // zoom, pan, window/level, cine, all built in
 ```
 
 ## Reading tags
@@ -106,8 +126,7 @@ DicomTags.parse(bytes, stopBeforePixelData: false); // also read Pixel Data byte
 ### Show the tags in Flutter
 
 Load a file with [`file_picker`](https://pub.dev/packages/file_picker) (or from
-assets with `rootBundle.load`) and show the tags in a `ListView`. This package
-does not depend on Flutter or `file_picker`.
+assets with `rootBundle.load`) and show the tags in a `ListView`.
 
 ```dart
 final result = await FilePicker.platform.pickFiles(withData: true);
@@ -216,8 +235,9 @@ final frame = await Isolate.run(() => info.decode(bytes)); // same as decodeFram
 
 ### Plug-in decoders
 
-JPEG 2000 and the video syntaxes are not decoded by the core. `image.canDecode`
-tells you, and you can plug in a decoder by implementing `DicomFrameDecoder`.
+The video syntaxes are not decoded by the package. `image.canDecode` tells you,
+and you can plug in a decoder by implementing `DicomFrameDecoder` (this also
+lets you replace the built-in JPEG 2000 decoder).
 It must be sendable to other isolates, so keep native handles out of its fields
 and open them lazily:
 
@@ -248,29 +268,105 @@ final same = image.decodeFrame(0, decoders: const [MyJpeg2000Decoder()]);
 The null fields of `DicomDecodedPixels` mean "as in the dataset". Rescale and VOI
 of the frame still apply. Exceptions from a decoder are wrapped in
 `DicomImageException` with the decoder's name. `canDecodeWith(decoders)` checks
-without decoding. For JPEG 2000 and HTJ2K there is a ready decoder:
-[`dicom_tags_codecs`](https://pub.dev/packages/dicom_tags_codecs) (OpenJPEG through
-`dart:ffi`, on Android, iOS and desktop).
+without decoding. Your decoders are tried before the built-in JPEG 2000 decoder.
 
 If you prefer to decode outside the package, `image.encodedFrame(0)` returns the
 codestream and `image.frameFromPixels(pixels, ...)` turns the result into a
 frame.
 
-## Companion packages
+## Flutter viewer
 
-| Package | What it adds |
-| --- | --- |
-| [`dicom_tags_viewer`](https://pub.dev/packages/dicom_tags_viewer) | A Flutter viewer widget: window/level by drag, zoom, pan, cine playback, series scrolling and thumbnails. Android, iOS, web and desktop. |
-| [`dicom_tags_codecs`](https://pub.dev/packages/dicom_tags_codecs) | Native JPEG 2000 and HTJ2K decoding (OpenJPEG through `dart:ffi`), built for you by Dart build hooks. Android, iOS, macOS, Windows, Linux and servers. |
+```dart
+import 'package:dicom_tags/viewer.dart';
+
+DicomViewer(bytes: bytes) // a single file you already have as bytes
+```
+
+The viewer paints on a black background and fills the space it is given. Use a
+controller to load a series, drive playback or build your own controls. You own
+the controller and dispose it.
+
+```dart
+final controller = DicomViewerController();
+
+await controller.loadBytes(bytes);  // one file; a multi-frame image shows its frames as slices
+await controller.loadSeries(files); // or a series, grouped and sorted by slice position
+
+controller.applyPreset(DicomWindow.lung);
+controller.toggleInvert();
+controller.setTool(DicomViewerTool.windowLevel);
+controller.togglePlay(); // cine, wraps around
+
+Column(
+  children: [
+    Expanded(child: DicomViewer(controller: controller)),
+    DicomViewerToolbar(controller: controller),
+  ],
+)
+```
+
+Loading failures (invalid data, unsupported format) are reported through
+`controller.error` and shown by the viewer; the load methods do not throw.
+Thumbnails decode and downscale on a background isolate, so they suit grids:
+
+```dart
+DicomThumbnail(bytes: bytes)          // middle frame
+DicomThumbnail.series(files: files)   // middle slice
+```
+
+`DicomViewer` accepts `overlayBuilder`, `loadingBuilder` and `errorBuilder`.
+Set `showPatientInfo: true` to show the patient name and ID in the default
+overlay; they are hidden by default.
+
+| Input | Action |
+| ----- | ------ |
+| Pinch, mouse wheel (single image) | Zoom, 1x to 20x |
+| Drag (pan tool) | Pan |
+| Double tap | Toggle 3x zoom |
+| Drag (window/level tool) | Horizontal: width. Vertical: center |
+| Secondary mouse button drag | Window/level in any tool |
+| Touch or drag (probe tool) | Show the value under the pointer, such as HU |
+| Mouse wheel, trackpad scroll (series) | Previous / next frame |
+| Arrow keys (focused) | Previous / next frame |
+| Space (focused) | Play / pause |
+
+The viewer is not a medical device and is not intended for diagnosis.
+
+## JPEG 2000
+
+JPEG 2000 and HTJ2K files decode like any other: `DicomImage.parse(bytes).renderRgba(0)`
+and `DicomViewer` just work, with no setup. Decoding is done by OpenJPEG 2.5.4,
+vendored in `src/third_party/openjpeg` and compiled into your app by the build
+hook. The Android libraries are 16 KB page aligned, as Google Play requires.
+
+```dart
+DicomJpeg2000Decoder(threads: 4) // several threads for one large frame
+decodeJpeg2000(codestream)       // a bare codestream, without DICOM
+isJpeg2000Supported              // false on the web
+```
+
+1 to 4 components, 1 to 16 bits per sample, signed or unsigned, raw codestreams
+and JP2 files. The `YBR_RCT` / `YBR_ICT` color transform is reversed, so color
+comes out as `RGB`.
+
+| Frame (8-bit gray, lossy) | 1 thread | 4 threads |
+| --- | ---: | ---: |
+| 512 x 664 | 17 ms | 5 ms |
+| 512 x 1024 | 22 ms | 6 ms |
+| 1024 x 1024 | 68 ms | 20 ms |
+
+<sub>Apple M1 Pro, Dart VM, one frame of the public ophthalmic studies on dicomlibrary.com.</sub>
 
 ## Platform support
 
-| Android | iOS | Web | macOS | Windows | Linux | Server / CLI |
-| :-----: | :-: | :-: | :---: | :-----: | :---: | :----------: |
-| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Feature | Android | iOS | Web | macOS | Windows | Linux |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| Tags, images, windowing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| JPEG 2000, HTJ2K | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| `DicomViewer` and thumbnails | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-The library uses no `dart:io` and reads 64-bit values without `ByteData.getInt64`,
-so the same code runs in the browser.
+The tag and image code uses no `dart:io` and reads 64-bit values without
+`ByteData.getInt64`, so the same code runs in the browser.
 
 ## Accuracy
 
@@ -280,11 +376,12 @@ so the same code runs in the browser.
 | JPEG Lossless | pydicom with libjpeg, real files; selection values 2 to 7 and restart intervals against libjpeg |
 | JPEG Baseline and Extended | Bit exact against libjpeg-turbo (`djpeg`) on generated streams (every sampling mode, progressive, restarts, 8 and 12 bit) and real study files |
 | JPEG-LS | Exact against pydicom with libjpeg on all 12 JPEG-LS files of its test data, and ffmpeg |
+| JPEG 2000, HTJ2K | Exact against pydicom with `pylibjpeg-openjpeg` on every J2K and HTJ2K file of its test data and the dicomlibrary.com ophthalmic studies |
 
 All 1115 files of the six public sample studies on dicomlibrary.com (CT and OT
 uncompressed, MR JPEG Lossless, XC JPEG Baseline color, PX, and JPEG 2000
-ophthalmic studies with `dicom_tags_codecs`) decode on the Dart VM, the iOS
-simulator and an Android emulator, to identical pixels on all three.
+ophthalmic studies) decode on the Dart VM, the iOS simulator and an Android
+emulator, to identical pixels on all three, and every frame shows in the viewer.
 
 Color JPEG streams come out as RGB: YCbCr is converted unless an Adobe marker
 says the samples already are RGB; when the stream has no marker, the dataset's
@@ -313,7 +410,7 @@ dart run benchmark/render_benchmark.dart
 
 ## Limitations
 
-- Pixels: JPEG 2000 and HTJ2K need [`dicom_tags_codecs`](https://pub.dev/packages/dicom_tags_codecs); video syntaxes, bit-packed and float pixel data are not decoded. JPEG-LS restart markers, arithmetic and hierarchical JPEG are not supported.
+- Pixels: video syntaxes, bit-packed and float pixel data are not decoded, and JPEG 2000 is not decoded on the web. JPEG-LS restart markers, arithmetic and hierarchical JPEG are not supported.
 - Deflated transfer syntax is not supported yet.
 - Character sets: `ISO_IR 192` is decoded as UTF-8, everything else as Latin-1. ISO 2022 code extensions, Greek, Cyrillic, Arabic, Japanese, Korean and Chinese legacy sets are not converted.
 - Dates (`DA`) are returned as UTC midnight `DateTime`. `TM` and `DT` stay strings.
@@ -324,9 +421,13 @@ dart run benchmark/render_benchmark.dart
 
 ## Example
 
+`example/` is a Flutter app with public sample images (CT, MR, CR, ultrasound,
+nuclear medicine, JPEG 2000) and an action to open your own files.
+
 ```sh
-dart run example/main.dart path/to/file.dcm
-dart run example/main.dart path/to/file.dcm image.ppm   # also renders frame 0
+cd example
+flutter run
+dart run bin/dicom_info.dart path/to/file.dcm image.ppm   # command line: print tags, render frame 0
 ```
 
 ## Image credits
@@ -337,6 +438,15 @@ public test files shipped with [pydicom](https://github.com/pydicom/pydicom):
 `JPGExtended.dcm` (NM) and `examples_ybr_color.dcm` (ultrasound, frame 16).
 They contain no real patient data.
 
+## Migrating from dicom_tags_viewer and dicom_tags_codecs
+
+Both packages are now part of `dicom_tags` and are discontinued. Replace them
+with `dicom_tags: ^0.3.0`, import `package:dicom_tags/viewer.dart` instead of
+`package:dicom_tags_viewer/dicom_tags_viewer.dart`, and
+`package:dicom_tags/dicom_tags.dart` instead of
+`package:dicom_tags_codecs/dicom_tags_codecs.dart`. `DicomTagsCodecs.register()`
+still works but is no longer needed.
+
 ## Contributing
 
 Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -345,7 +455,8 @@ Please do not attach real patient data to issues. Security reports:
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). OpenJPEG is BSD 2-Clause, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

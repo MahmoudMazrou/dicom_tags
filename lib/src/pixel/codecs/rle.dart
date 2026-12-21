@@ -36,7 +36,8 @@ Uint8List decodeRle(
     }
     if (k > 0 && offset < starts[k - 1]) {
       throw DicomImageException(
-          'RLE segment $k starts before segment ${k - 1}');
+        'RLE segment $k starts before segment ${k - 1}',
+      );
     }
     starts[k] = offset;
   }

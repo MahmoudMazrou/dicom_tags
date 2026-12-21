@@ -20,15 +20,13 @@ const _longVrs = {
   'UV',
 };
 
-Uint8List u16(int v, {bool little = true}) =>
-    (ByteData(2)..setUint16(0, v, little ? Endian.little : Endian.big))
-        .buffer
-        .asUint8List();
+Uint8List u16(int v, {bool little = true}) => (ByteData(
+  2,
+)..setUint16(0, v, little ? Endian.little : Endian.big)).buffer.asUint8List();
 
-Uint8List u32(int v, {bool little = true}) =>
-    (ByteData(4)..setUint32(0, v, little ? Endian.little : Endian.big))
-        .buffer
-        .asUint8List();
+Uint8List u32(int v, {bool little = true}) => (ByteData(
+  4,
+)..setUint32(0, v, little ? Endian.little : Endian.big)).buffer.asUint8List();
 
 Uint8List concat(Iterable<List<int>> parts) {
   final b = BytesBuilder(copy: false);
@@ -37,9 +35,9 @@ Uint8List concat(Iterable<List<int>> parts) {
 }
 
 Uint8List _tag(int tag, Enc enc) => concat([
-      u16(tag >> 16, little: enc.little),
-      u16(tag & 0xFFFF, little: enc.little),
-    ]);
+  u16(tag >> 16, little: enc.little),
+  u16(tag & 0xFFFF, little: enc.little),
+]);
 
 /// Element with an arbitrary (already even-length) value.
 Uint8List el(int tag, String vr, List<int> value, Enc enc, {int? length}) {
@@ -74,26 +72,26 @@ Uint8List ulEl(int tag, int v, Enc enc) =>
     el(tag, 'UL', u32(v, little: enc.little), enc);
 
 Uint8List fdEl(int tag, double v, Enc enc) => el(
-      tag,
-      'FD',
-      (ByteData(8)..setFloat64(0, v, enc.little ? Endian.little : Endian.big))
-          .buffer
-          .asUint8List(),
-      enc,
-    );
+  tag,
+  'FD',
+  (ByteData(8)..setFloat64(0, v, enc.little ? Endian.little : Endian.big))
+      .buffer
+      .asUint8List(),
+  enc,
+);
 
 /// An item holding [content] (an encoded dataset).
 Uint8List item(Uint8List content, Enc enc, {bool undefined = false}) => concat([
-      u16(0xFFFE, little: enc.little),
-      u16(0xE000, little: enc.little),
-      u32(undefined ? undefinedLength : content.length, little: enc.little),
-      content,
-      if (undefined) ...[
-        u16(0xFFFE, little: enc.little),
-        u16(0xE00D, little: enc.little),
-        u32(0, little: enc.little),
-      ],
-    ]);
+  u16(0xFFFE, little: enc.little),
+  u16(0xE000, little: enc.little),
+  u32(undefined ? undefinedLength : content.length, little: enc.little),
+  content,
+  if (undefined) ...[
+    u16(0xFFFE, little: enc.little),
+    u16(0xE00D, little: enc.little),
+    u32(0, little: enc.little),
+  ],
+]);
 
 /// Sequence element made of [datasets], each encoded as one item.
 Uint8List seqEl(
@@ -118,13 +116,13 @@ Uint8List seqEl(
 
 /// Encapsulated (undefined length) pixel data with the given fragments.
 Uint8List encapsulatedPixelData(List<List<int>> fragments, Enc enc) => concat([
-      el(0x7FE00010, 'OB', const [], enc, length: undefinedLength),
-      item(Uint8List(0), enc), // empty basic offset table
-      for (final f in fragments) item(Uint8List.fromList(f), enc),
-      u16(0xFFFE, little: enc.little),
-      u16(0xE0DD, little: enc.little),
-      u32(0, little: enc.little),
-    ]);
+  el(0x7FE00010, 'OB', const [], enc, length: undefinedLength),
+  item(Uint8List(0), enc), // empty basic offset table
+  for (final f in fragments) item(Uint8List.fromList(f), enc),
+  u16(0xFFFE, little: enc.little),
+  u16(0xE0DD, little: enc.little),
+  u32(0, little: enc.little),
+]);
 
 /// File meta group for [transferSyntax], with a group length element.
 Uint8List metaGroup(String transferSyntax) {
@@ -140,32 +138,34 @@ Uint8List metaGroup(String transferSyntax) {
 }
 
 /// A Part 10 file (preamble, DICM, meta group, dataset).
-Uint8List part10(String transferSyntax, Uint8List dataset,
-        {bool preamble = true}) =>
-    concat([
-      if (preamble) ...[Uint8List(128), ascii.encode('DICM')],
-      metaGroup(transferSyntax),
-      dataset,
-    ]);
+Uint8List part10(
+  String transferSyntax,
+  Uint8List dataset, {
+  bool preamble = true,
+}) => concat([
+  if (preamble) ...[Uint8List(128), ascii.encode('DICM')],
+  metaGroup(transferSyntax),
+  dataset,
+]);
 
 /// A typical dataset used by many tests.
 Uint8List sampleDataset(Enc enc) => concat([
-      strEl(0x00080020, 'DA', '20240131', enc),
-      strEl(0x00080060, 'CS', 'CT', enc),
-      strEl(0x00081030, 'LO', 'Chest CT', enc),
-      strEl(0x00100010, 'PN', 'Doe^Jane', enc),
-      strEl(0x00100020, 'LO', 'PID-001', enc),
-      strEl(0x0020000D, 'UI', '1.2.3.4', enc),
-      strEl(0x0020000E, 'UI', '1.2.3.4.5', enc),
-      strEl(0x00080018, 'UI', '1.2.3.4.5.6', enc),
-      usEl(0x00280010, 512, enc),
-      usEl(0x00280011, 256, enc),
-      usEl(0x00280100, 16, enc),
-      strEl(0x00280004, 'CS', 'MONOCHROME2', enc),
-      strEl(0x00280030, 'DS', '0.5\\0.25', enc),
-      strEl(0x00281050, 'DS', '40', enc),
-      strEl(0x00281051, 'DS', '400', enc),
-    ]);
+  strEl(0x00080020, 'DA', '20240131', enc),
+  strEl(0x00080060, 'CS', 'CT', enc),
+  strEl(0x00081030, 'LO', 'Chest CT', enc),
+  strEl(0x00100010, 'PN', 'Doe^Jane', enc),
+  strEl(0x00100020, 'LO', 'PID-001', enc),
+  strEl(0x0020000D, 'UI', '1.2.3.4', enc),
+  strEl(0x0020000E, 'UI', '1.2.3.4.5', enc),
+  strEl(0x00080018, 'UI', '1.2.3.4.5.6', enc),
+  usEl(0x00280010, 512, enc),
+  usEl(0x00280011, 256, enc),
+  usEl(0x00280100, 16, enc),
+  strEl(0x00280004, 'CS', 'MONOCHROME2', enc),
+  strEl(0x00280030, 'DS', '0.5\\0.25', enc),
+  strEl(0x00281050, 'DS', '40', enc),
+  strEl(0x00281051, 'DS', '400', enc),
+]);
 
 /// Pixel Data element with a defined length.
 Uint8List pixelData(int byteCount, Enc enc) =>
@@ -262,15 +262,14 @@ Uint8List encapsulatedWithTable(
   List<List<int>> fragments,
   List<int> offsets,
   Enc enc,
-) =>
-    concat([
-      el(0x7FE00010, 'OB', const [], enc, length: undefinedLength),
-      item(concat([for (final o in offsets) u32(o)]), enc),
-      for (final f in fragments) item(Uint8List.fromList(f), enc),
-      u16(0xFFFE, little: enc.little),
-      u16(0xE0DD, little: enc.little),
-      u32(0, little: enc.little),
-    ]);
+) => concat([
+  el(0x7FE00010, 'OB', const [], enc, length: undefinedLength),
+  item(concat([for (final o in offsets) u32(o)]), enc),
+  for (final f in fragments) item(Uint8List.fromList(f), enc),
+  u16(0xFFFE, little: enc.little),
+  u16(0xE0DD, little: enc.little),
+  u32(0, little: enc.little),
+]);
 
 /// Item header plus content size, for computing offset table entries.
 int itemSize(List<int> fragment) => 8 + fragment.length;
@@ -297,15 +296,15 @@ Uint8List paletteElements(
 
   final n = declaredEntries ?? red.length;
   Uint8List desc(int tag) => el(
-        tag,
-        'US',
-        concat([
-          u16(n, little: enc.little),
-          u16(first, little: enc.little),
-          u16(bits, little: enc.little),
-        ]),
-        enc,
-      );
+    tag,
+    'US',
+    concat([
+      u16(n, little: enc.little),
+      u16(first, little: enc.little),
+      u16(bits, little: enc.little),
+    ]),
+    enc,
+  );
   return concat([
     desc(0x00281101),
     desc(0x00281102),
@@ -322,6 +321,4 @@ Uint8List imageFile(
   Uint8List attributes,
   Uint8List pixelElement, {
   Uint8List? extraAfter,
-}) =>
-    part10(syntax,
-        concat([attributes, pixelElement, if (extraAfter != null) extraAfter]));
+}) => part10(syntax, concat([attributes, pixelElement, ?extraAfter]));

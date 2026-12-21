@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../codecs/dicom_jpeg2000_decoder.dart';
 import 'codecs/jpeg_lossless.dart';
 import 'codecs/rle.dart';
 import 'jpeg/jpeg_dct.dart';
@@ -132,32 +133,36 @@ class DicomPixelInfo {
     required double slope,
     required double intercept,
     required DicomVoiFunction voiFunction,
-  }) =>
-      DicomPixelInfo(
-        rows: rows,
-        columns: columns,
-        samplesPerPixel: samplesPerPixel,
-        bitsAllocated: bitsAllocated,
-        bitsStored: bitsStored,
-        highBit: highBit,
-        isSigned: isSigned,
-        photometricInterpretation: photometricInterpretation,
-        transferSyntaxUid: transferSyntaxUid,
-        planarConfiguration: planarConfiguration,
-        rescaleSlope: slope,
-        rescaleIntercept: intercept,
-        voiFunction: voiFunction,
-        paddingValue: paddingValue,
-        isBigEndian: isBigEndian,
-        paletteFirst: paletteFirst,
-        paletteRed: paletteRed,
-        paletteGreen: paletteGreen,
-        paletteBlue: paletteBlue,
-      );
+  }) => DicomPixelInfo(
+    rows: rows,
+    columns: columns,
+    samplesPerPixel: samplesPerPixel,
+    bitsAllocated: bitsAllocated,
+    bitsStored: bitsStored,
+    highBit: highBit,
+    isSigned: isSigned,
+    photometricInterpretation: photometricInterpretation,
+    transferSyntaxUid: transferSyntaxUid,
+    planarConfiguration: planarConfiguration,
+    rescaleSlope: slope,
+    rescaleIntercept: intercept,
+    voiFunction: voiFunction,
+    paddingValue: paddingValue,
+    isBigEndian: isBigEndian,
+    paletteFirst: paletteFirst,
+    paletteRed: paletteRed,
+    paletteGreen: paletteGreen,
+    paletteBlue: paletteBlue,
+  );
 
   /// Whether the built-in codecs decode this image: uncompressed, RLE Lossless,
-  /// JPEG Lossless, JPEG Baseline, JPEG Extended and JPEG-LS.
-  bool get canDecode => _builtIn;
+  /// JPEG Lossless, JPEG Baseline, JPEG Extended, JPEG-LS, and JPEG 2000 and
+  /// HTJ2K where the native OpenJPEG library is available (not on the web).
+  bool get canDecode => _builtIn || _openJpeg.canDecode(this);
+
+  /// The built-in JPEG 2000 decoder, used after any explicit or registered
+  /// decoder that accepts the image.
+  static const DicomFrameDecoder _openJpeg = DicomJpeg2000Decoder();
 
   bool get _builtIn =>
       compression == DicomCompression.none ||
@@ -177,7 +182,7 @@ class DicomPixelInfo {
     for (final d in decoders ?? DicomFrameDecoder.registered) {
       if (d.canDecode(this)) return d;
     }
-    return null;
+    return _openJpeg.canDecode(this) ? _openJpeg : null;
   }
 
   /// Decodes one frame from exactly the bytes `DicomImage.encodedFrame`
@@ -415,7 +420,8 @@ PixelLayout pixelLayout(
     intercept: info.rescaleIntercept,
     voiFunction: info.voiFunction,
     paddingValue: info.paddingValue,
-    palette: colorSpace == 'PALETTE COLOR' &&
+    palette:
+        colorSpace == 'PALETTE COLOR' &&
             red != null &&
             green != null &&
             blue != null

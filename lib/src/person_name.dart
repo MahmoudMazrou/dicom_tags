@@ -60,16 +60,23 @@ class PersonName {
   /// The name in DICOM format, for example `Doe^John`.
   String get raw =>
       _raw ??
-      [family, given, middle, prefix, suffix].join('^').replaceFirst(
-            RegExp(r'\^+$'),
-            '',
-          );
+      [
+        family,
+        given,
+        middle,
+        prefix,
+        suffix,
+      ].join('^').replaceFirst(RegExp(r'\^+$'), '');
 
   /// Display form: prefix, given, middle, family, suffix separated by spaces.
   @override
-  String toString() => [prefix, given, middle, family, suffix]
-      .where((p) => p.isNotEmpty)
-      .join(' ');
+  String toString() => [
+    prefix,
+    given,
+    middle,
+    family,
+    suffix,
+  ].where((p) => p.isNotEmpty).join(' ');
 
   @override
   bool operator ==(Object other) => other is PersonName && other.raw == raw;

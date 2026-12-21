@@ -1,4 +1,0 @@
-# Local development only: use the dicom_tags next to this package.
-dependency_overrides:
-  dicom_tags:
-    path: ../

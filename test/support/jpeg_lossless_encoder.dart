@@ -62,9 +62,11 @@ Uint8List encodeJpegLossless(
 }) {
   // Canonical Huffman codes (Annex C): ordered by length, then symbol.
   final order = List<int>.generate(17, (i) => i)
-    ..sort((a, b) => codeLengths[a] != codeLengths[b]
-        ? codeLengths[a].compareTo(codeLengths[b])
-        : a.compareTo(b));
+    ..sort(
+      (a, b) => codeLengths[a] != codeLengths[b]
+          ? codeLengths[a].compareTo(codeLengths[b])
+          : a.compareTo(b),
+    );
   final counts = List<int>.filled(17, 0);
   for (final l in codeLengths) {
     counts[l]++;

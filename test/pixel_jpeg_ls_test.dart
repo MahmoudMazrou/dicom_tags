@@ -22,8 +22,10 @@ List<int> _samples(int w, int h, int precision, {int seed = 0}) {
         if ((x ~/ 7 + y ~/ 5 + seed) % 4 == 0)
           (max * 0.3).round()
         else if ((x ~/ 7 + y ~/ 5 + seed) % 4 == 1)
-          ((x * 5 + y * 3) * (max + 1) ~/ 256 + _random.nextInt(3))
-              .clamp(0, max)
+          ((x * 5 + y * 3) * (max + 1) ~/ 256 + _random.nextInt(3)).clamp(
+            0,
+            max,
+          )
         else if ((x ~/ 7 + y ~/ 5 + seed) % 4 == 2)
           _random.nextInt(max + 1)
         else
@@ -38,25 +40,28 @@ DicomImage _image(
   required int precision,
   int comps = 1,
   String syntax = _lossless,
-}) =>
-    encapsulatedImage(
-      syntax,
-      encapsulatedPixelData([jpeg], Enc.explicitLe),
-      cols: w,
-      rows: h,
-      bitsAllocated: precision > 8 ? 16 : 8,
-      bitsStored: precision,
-      samplesPerPixel: comps,
-      photometric: comps == 3 ? 'RGB' : 'MONOCHROME2',
-    );
+}) => encapsulatedImage(
+  syntax,
+  encapsulatedPixelData([jpeg], Enc.explicitLe),
+  cols: w,
+  rows: h,
+  bitsAllocated: precision > 8 ? 16 : 8,
+  bitsStored: precision,
+  samplesPerPixel: comps,
+  photometric: comps == 3 ? 'RGB' : 'MONOCHROME2',
+);
 
 void main() {
   group('JPEG-LS lossless', () {
     for (final precision in [2, 5, 8, 10, 12, 15, 16]) {
       test('$precision bit gray', () {
         final s = _samples(37, 23, precision);
-        final jpeg =
-            encodeJpegLs([s], width: 37, height: 23, precision: precision);
+        final jpeg = encodeJpegLs(
+          [s],
+          width: 37,
+          height: 23,
+          precision: precision,
+        );
         final image = _image(jpeg, w: 37, h: 23, precision: precision);
         expect(image.canDecode, isTrue);
         expect(storedValues(image.decodeFrame(0)), s);
@@ -71,8 +76,13 @@ void main() {
         // Make the planes correlated so sample interleaved runs happen.
         planes[1] = [for (var i = 0; i < planes[0].length; i++) planes[0][i]];
         final jpeg = encodeJpegLs(planes, width: 41, height: 19, ilv: ilv);
-        final frame =
-            _image(jpeg, w: 41, h: 19, precision: 8, comps: 3).decodeFrame(0);
+        final frame = _image(
+          jpeg,
+          w: 41,
+          h: 19,
+          precision: 8,
+          comps: 3,
+        ).decodeFrame(0);
         expect(frame.isColor, isTrue);
         expect(frame.rgb!.toList(), [
           for (var i = 0; i < 41 * 19; i++)
@@ -86,26 +96,34 @@ void main() {
       final jpeg = encodeJpegLs([s], width: 300, height: 4);
       expect(jpeg.length, lessThan(100));
       expect(
-          storedValues(_image(jpeg, w: 300, h: 4, precision: 8).decodeFrame(0)),
-          s);
+        storedValues(_image(jpeg, w: 300, h: 4, precision: 8).decodeFrame(0)),
+        s,
+      );
     });
 
     test('a single column and a single row', () {
       final col = _samples(1, 20, 8);
       expect(
-        storedValues(_image(encodeJpegLs([col], width: 1, height: 20),
-                w: 1, h: 20, precision: 8)
-            .decodeFrame(0)),
+        storedValues(
+          _image(
+            encodeJpegLs([col], width: 1, height: 20),
+            w: 1,
+            h: 20,
+            precision: 8,
+          ).decodeFrame(0),
+        ),
         col,
       );
       final row = _samples(20, 1, 12);
       expect(
-        storedValues(_image(
-                encodeJpegLs([row], width: 20, height: 1, precision: 12),
-                w: 20,
-                h: 1,
-                precision: 12)
-            .decodeFrame(0)),
+        storedValues(
+          _image(
+            encodeJpegLs([row], width: 20, height: 1, precision: 12),
+            w: 20,
+            h: 1,
+            precision: 12,
+          ).decodeFrame(0),
+        ),
         row,
       );
     });
@@ -128,14 +146,22 @@ void main() {
     });
 
     test('restart markers', () {
-      final planes = [
-        for (var c = 0; c < 3; c++) _samples(31, 25, 8, seed: c),
-      ];
+      final planes = [for (var c = 0; c < 3; c++) _samples(31, 25, 8, seed: c)];
       for (final ilv in [0, 1, 2]) {
-        final jpeg = encodeJpegLs(planes,
-            width: 31, height: 25, ilv: ilv, restartInterval: 4);
-        final frame =
-            _image(jpeg, w: 31, h: 25, precision: 8, comps: 3).decodeFrame(0);
+        final jpeg = encodeJpegLs(
+          planes,
+          width: 31,
+          height: 25,
+          ilv: ilv,
+          restartInterval: 4,
+        );
+        final frame = _image(
+          jpeg,
+          w: 31,
+          h: 25,
+          precision: 8,
+          comps: 3,
+        ).decodeFrame(0);
         expect(frame.rgb!.toList(), [
           for (var i = 0; i < 31 * 25; i++)
             for (var c = 0; c < 3; c++) planes[c][i],
@@ -152,21 +178,30 @@ void main() {
             for (var c = 0; c < 3; c++) _samples(43, 21, 8, seed: c),
           ];
           final recon = <List<int>>[];
-          final jpeg = encodeJpegLs(planes,
-              width: 43,
-              height: 21,
-              near: near,
-              ilv: ilv,
-              reconstructed: recon);
-          final frame =
-              _image(jpeg, w: 43, h: 21, precision: 8, comps: 3, syntax: _near)
-                  .decodeFrame(0);
+          final jpeg = encodeJpegLs(
+            planes,
+            width: 43,
+            height: 21,
+            near: near,
+            ilv: ilv,
+            reconstructed: recon,
+          );
+          final frame = _image(
+            jpeg,
+            w: 43,
+            h: 21,
+            precision: 8,
+            comps: 3,
+            syntax: _near,
+          ).decodeFrame(0);
           final rgb = frame.rgb!;
           for (var i = 0; i < 43 * 21; i++) {
             for (var c = 0; c < 3; c++) {
               expect(rgb[i * 3 + c], recon[c][i]);
-              expect((rgb[i * 3 + c] - planes[c][i]).abs(),
-                  lessThanOrEqualTo(near));
+              expect(
+                (rgb[i * 3 + c] - planes[c][i]).abs(),
+                lessThanOrEqualTo(near),
+              );
             }
           }
         });
@@ -176,11 +211,24 @@ void main() {
     test('16 bit with NEAR 5', () {
       final s = _samples(30, 30, 16);
       final recon = <List<int>>[];
-      final jpeg = encodeJpegLs([s],
-          width: 30, height: 30, precision: 16, near: 5, reconstructed: recon);
+      final jpeg = encodeJpegLs(
+        [s],
+        width: 30,
+        height: 30,
+        precision: 16,
+        near: 5,
+        reconstructed: recon,
+      );
       expect(
-        storedValues(_image(jpeg, w: 30, h: 30, precision: 16, syntax: _near)
-            .decodeFrame(0)),
+        storedValues(
+          _image(
+            jpeg,
+            w: 30,
+            h: 30,
+            precision: 16,
+            syntax: _near,
+          ).decodeFrame(0),
+        ),
         recon[0],
       );
     });
@@ -194,19 +242,29 @@ void main() {
         _image(data, w: w, h: h, precision: 8, comps: comps);
 
     test('size and component mismatches', () {
-      expect(() => image(jpeg, w: 21).decodeFrame(0),
-          throwsA(isA<DicomImageException>()));
-      expect(() => image(jpeg, comps: 3).decodeFrame(0),
-          throwsA(isA<DicomImageException>()));
+      expect(
+        () => image(jpeg, w: 21).decodeFrame(0),
+        throwsA(isA<DicomImageException>()),
+      );
+      expect(
+        () => image(jpeg, comps: 3).decodeFrame(0),
+        throwsA(isA<DicomImageException>()),
+      );
     });
 
     test('truncated and garbage data', () {
-      expect(() => image(jpeg.sublist(0, jpeg.length ~/ 2)).decodeFrame(0),
-          throwsA(isA<DicomImageException>()));
-      expect(() => image(Uint8List.fromList([1, 2, 3, 4, 5])).decodeFrame(0),
-          throwsA(isA<DicomImageException>()));
       expect(
-          () => image(Uint8List(0)).decodeFrame(0), throwsA(isA<Exception>()));
+        () => image(jpeg.sublist(0, jpeg.length ~/ 2)).decodeFrame(0),
+        throwsA(isA<DicomImageException>()),
+      );
+      expect(
+        () => image(Uint8List.fromList([1, 2, 3, 4, 5])).decodeFrame(0),
+        throwsA(isA<DicomImageException>()),
+      );
+      expect(
+        () => image(Uint8List(0)).decodeFrame(0),
+        throwsA(isA<Exception>()),
+      );
     });
 
     test('a JPEG stream is refused', () {
@@ -227,17 +285,24 @@ void main() {
         0x11,
         0,
         0xFF,
-        0xD9
+        0xD9,
       ]);
-      expect(() => image(bad, w: 1, h: 1).decodeFrame(0),
-          throwsA(isA<DicomImageException>()));
+      expect(
+        () => image(bad, w: 1, h: 1).decodeFrame(0),
+        throwsA(isA<DicomImageException>()),
+      );
     });
 
     test('corrupt streams only throw DicomImageException', () {
       final planes = [for (var c = 0; c < 3; c++) _samples(20, 10, 8, seed: c)];
       for (final ilv in [0, 1, 2]) {
-        final base =
-            encodeJpegLs(planes, width: 20, height: 10, ilv: ilv, near: ilv);
+        final base = encodeJpegLs(
+          planes,
+          width: 20,
+          height: 10,
+          ilv: ilv,
+          near: ilv,
+        );
         for (var i = 0; i < 300; i++) {
           final data = Uint8List.fromList(base);
           for (var k = 0; k < 1 + _random.nextInt(4); k++) {

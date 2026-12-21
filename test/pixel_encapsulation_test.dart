@@ -8,8 +8,10 @@ import 'support/images.dart';
 
 /// A fragment of [length] bytes that starts with [head], then counts up from
 /// [fill].
-List<int> fragment(List<int> head, int length, int fill) =>
-    [...head, for (var i = head.length; i < length; i++) (fill + i) & 0xFF];
+List<int> fragment(List<int> head, int length, int fill) => [
+  ...head,
+  for (var i = head.length; i < length; i++) (fill + i) & 0xFF,
+];
 
 const soi = [0xFF, 0xD8, 0xFF, 0xE0];
 const plain = <int>[];
@@ -21,13 +23,12 @@ DicomImage framed(
   Uint8List pixelElement, {
   required int frames,
   List<Uint8List> extra = const [],
-}) =>
-    encapsulatedImage(
-      syntax,
-      pixelElement,
-      frames: frames > 1 ? frames : null,
-      extra: extra,
-    );
+}) => encapsulatedImage(
+  syntax,
+  pixelElement,
+  frames: frames > 1 ? frames : null,
+  extra: extra,
+);
 
 void main() {
   const enc = Enc.explicitLe;
@@ -67,7 +68,7 @@ void main() {
       final f = [
         fragment(soi, 10, 1),
         fragment(soi, 6, 2),
-        fragment(plain, 4, 3)
+        fragment(plain, 4, 3),
       ];
       final image = framed(
         jpegSyntax,
@@ -130,10 +131,7 @@ void main() {
         fragment(plain, 4, 4),
         fragment(plain, 4, 5),
       ];
-      final offsets = [
-        0,
-        itemSize(f[0]) + itemSize(f[1]) + itemSize(f[2]),
-      ];
+      final offsets = [0, itemSize(f[0]) + itemSize(f[1]) + itemSize(f[2])];
       final lengths = [
         f[0].length + f[1].length + f[2].length,
         f[3].length + f[4].length,
@@ -173,7 +171,7 @@ void main() {
       final f = [
         fragment(plain, 10, 1),
         fragment(plain, 6, 2),
-        fragment(plain, 8, 3)
+        fragment(plain, 8, 3),
       ];
       final image = framed(
         jpegSyntax,
@@ -258,7 +256,7 @@ void main() {
         0x0D,
         0x0A,
         0x87,
-        0x0A
+        0x0A,
       ];
       final f = [
         fragment(jp2, 20, 1),
@@ -316,8 +314,11 @@ void main() {
       expect(
         () => image.encodedFrame(0),
         throwsA(
-          isA<DicomImageException>()
-              .having((e) => e.message, 'message', contains('3 fragments')),
+          isA<DicomImageException>().having(
+            (e) => e.message,
+            'message',
+            contains('3 fragments'),
+          ),
         ),
       );
     });
@@ -350,8 +351,11 @@ void main() {
       expect(
         () => image.encodedFrame(0),
         throwsA(
-          isA<DicomImageException>()
-              .having((e) => e.message, 'message', contains('encapsulated')),
+          isA<DicomImageException>().having(
+            (e) => e.message,
+            'message',
+            contains('encapsulated'),
+          ),
         ),
       );
     });
@@ -393,16 +397,16 @@ void main() {
     });
 
     test('a frame beyond the data is truncated pixel data', () {
-      final image = nativeImage(
-        [1, 2, 3, 4, 5, 6],
-        frames: 2,
-      );
+      final image = nativeImage([1, 2, 3, 4, 5, 6], frames: 2);
       expect(image.encodedFrame(0), packSamples([1, 2, 3, 4], 2));
       expect(
         () => image.encodedFrame(1),
         throwsA(
-          isA<DicomImageException>()
-              .having((e) => e.message, 'message', contains('truncated')),
+          isA<DicomImageException>().having(
+            (e) => e.message,
+            'message',
+            contains('truncated'),
+          ),
         ),
       );
     });

@@ -26,8 +26,9 @@ void main() {
     test('info and a copied frame make the round trip', () async {
       final info = image.pixelInfo;
       final bytes = Uint8List.fromList(image.encodedFrame(0));
-      final values =
-          await Isolate.run(() => info.decode(bytes).values!.toList());
+      final values = await Isolate.run(
+        () => info.decode(bytes).values!.toList(),
+      );
       expect(values, [10, 20, 30, 40]);
     });
 
@@ -39,8 +40,14 @@ void main() {
         photometric: 'PALETTE COLOR',
         vr: 'OB',
         extra: [
-          paletteElements(enc,
-              red: red, green: red, blue: red, first: 0, bits: 8),
+          paletteElements(
+            enc,
+            red: red,
+            green: red,
+            blue: red,
+            first: 0,
+            bits: 8,
+          ),
         ],
       );
       final info = palette.pixelInfo;

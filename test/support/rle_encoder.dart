@@ -45,9 +45,11 @@ Uint8List rleFrame(List<List<int>> samples, int bytesPerSample) {
   for (final plane in samples) {
     for (var j = 0; j < bytesPerSample; j++) {
       final shift = 8 * (bytesPerSample - 1 - j);
-      segments.add(packBits([
-        for (final v in plane) ((v & 0xFFFFFFFF) ~/ (1 << shift)) & 0xFF,
-      ]));
+      segments.add(
+        packBits([
+          for (final v in plane) ((v & 0xFFFFFFFF) ~/ (1 << shift)) & 0xFF,
+        ]),
+      );
     }
   }
   return rleFromSegments(segments);

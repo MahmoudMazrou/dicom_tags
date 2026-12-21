@@ -104,8 +104,10 @@ JpegLosslessImage decodeJpegLossless(Uint8List d) {
       width = (d[body + 3] << 8) | d[body + 4];
       final count = d[body + 5];
       if (precision < 2 || precision > 16) {
-        throw DicomImageException('Lossless JPEG precision $precision bits '
-            'is not supported (2 to 16)');
+        throw DicomImageException(
+          'Lossless JPEG precision $precision bits '
+          'is not supported (2 to 16)',
+        );
       }
       if (width < 1 || height < 1) {
         throw const DicomImageException(

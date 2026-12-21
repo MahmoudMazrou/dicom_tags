@@ -21,26 +21,25 @@ DicomImage _image(
   int precision = 8,
   String? photometric,
   String? syntax,
-}) =>
-    encapsulatedImage(
-      syntax ?? (precision > 8 ? _extended : _baseline),
-      encapsulatedPixelData([jpeg], Enc.explicitLe),
-      cols: w,
-      rows: h,
-      bitsAllocated: precision > 8 ? 16 : 8,
-      bitsStored: precision,
-      samplesPerPixel: comps,
-      photometric: photometric ?? (comps == 3 ? 'YBR_FULL_422' : 'MONOCHROME2'),
-    );
+}) => encapsulatedImage(
+  syntax ?? (precision > 8 ? _extended : _baseline),
+  encapsulatedPixelData([jpeg], Enc.explicitLe),
+  cols: w,
+  rows: h,
+  bitsAllocated: precision > 8 ? 16 : 8,
+  bitsStored: precision,
+  samplesPerPixel: comps,
+  photometric: photometric ?? (comps == 3 ? 'YBR_FULL_422' : 'MONOCHROME2'),
+);
 
 DicomImage _fixtureImage(JpegFixture f, {String? photometric}) => _image(
-      f.jpeg,
-      w: f.width,
-      h: f.height,
-      comps: f.components,
-      precision: f.precision,
-      photometric: photometric,
-    );
+  f.jpeg,
+  w: f.width,
+  h: f.height,
+  comps: f.components,
+  precision: f.precision,
+  photometric: photometric,
+);
 
 /// [jpeg] without its APP0 (JFIF) segment.
 Uint8List _withoutJfif(Uint8List jpeg) {
@@ -91,12 +90,12 @@ void main() {
     final plain = _withoutJfif(f.jpeg);
 
     DicomFrame decode(Uint8List jpeg, String photometric) => _image(
-          jpeg,
-          w: f.width,
-          h: f.height,
-          comps: 3,
-          photometric: photometric,
-        ).decodeFrame(0);
+      jpeg,
+      w: f.width,
+      h: f.height,
+      comps: 3,
+      photometric: photometric,
+    ).decodeFrame(0);
 
     test('JFIF streams are converted whatever the dataset says', () {
       for (final p in ['RGB', 'YBR_FULL', 'YBR_FULL_422']) {
@@ -146,12 +145,17 @@ void main() {
           expect(() => image(src.sublist(0, cut)).decodeFrame(0), _imageError);
         }
       }
-      expect(() => image(Uint8List.fromList([1, 2, 3, 4, 5, 6])).decodeFrame(0),
-          _imageError);
+      expect(
+        () => image(Uint8List.fromList([1, 2, 3, 4, 5, 6])).decodeFrame(0),
+        _imageError,
+      );
     });
 
     Uint8List patch(
-        Uint8List src, int marker, void Function(Uint8List, int) edit) {
+      Uint8List src,
+      int marker,
+      void Function(Uint8List, int) edit,
+    ) {
       final d = Uint8List.fromList(src);
       for (var i = 2; i + 4 < d.length; i++) {
         if (d[i] == 0xFF && d[i + 1] == marker) {

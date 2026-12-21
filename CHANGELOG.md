@@ -1,3 +1,26 @@
+## 0.3.0
+
+One package for everything: `dicom_tags_viewer` and `dicom_tags_codecs` are now
+part of `dicom_tags`, and both are discontinued.
+
+- **Flutter viewer** (was `dicom_tags_viewer` 0.1.0): `DicomViewer`,
+  `DicomViewerController`, `DicomViewerToolbar` and `DicomThumbnail` in
+  `package:dicom_tags/viewer.dart`, which also exports the whole core library.
+- **JPEG 2000 and HTJ2K built in** (was `dicom_tags_codecs` 0.1.0): OpenJPEG
+  2.5.4 is compiled by a build hook and used by `DicomImage`, `DicomPixelInfo`,
+  the viewer and thumbnails with no registration. `canDecode` is true for
+  JPEG 2000 where the native library is available (not on the web).
+  `DicomJpeg2000Decoder`, `decodeJpeg2000`, `isJpeg2000Supported` and
+  `DicomTagsCodecs.register` are exported from `package:dicom_tags/dicom_tags.dart`.
+  Explicit and registered decoders are still tried first.
+- The viewer names the MPEG-2, MPEG-4 and HEVC syntaxes in its "not supported"
+  message.
+- The example is now a Flutter app (`example/`), and the command line example
+  moved to `example/bin/dicom_info.dart`.
+- Breaking: the package now depends on Flutter and needs Flutter 3.38
+  (Dart 3.10) or newer, and a C compiler on the build machine (the one Flutter
+  already uses). Pure Dart programs without Flutter can stay on 0.2.0.
+
 ## 0.2.0
 
 Images: the package now decodes and renders pixel data, still in pure Dart

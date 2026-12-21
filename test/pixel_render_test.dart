@@ -15,22 +15,21 @@ DicomFrame gray(
   bool mono1 = false,
   DicomVoiFunction fn = DicomVoiFunction.linear,
   int? padding,
-}) =>
-    DicomFrame.monochrome(
-      width: width ?? values.length ~/ height,
-      height: height,
-      values: Int32List.fromList(values),
-      rescaleSlope: slope,
-      rescaleIntercept: intercept,
-      isMonochrome1: mono1,
-      voiFunction: fn,
-      paddingValue: padding,
-    );
+}) => DicomFrame.monochrome(
+  width: width ?? values.length ~/ height,
+  height: height,
+  values: Int32List.fromList(values),
+  rescaleSlope: slope,
+  rescaleIntercept: intercept,
+  isMonochrome1: mono1,
+  voiFunction: fn,
+  paddingValue: padding,
+);
 
 /// Gray levels of an RGBA buffer (the red channel).
 List<int> grays(Uint8List rgba) => [
-      for (var i = 0; i < rgba.length; i += 4) rgba[i],
-    ];
+  for (var i = 0; i < rgba.length; i += 4) rgba[i],
+];
 
 void main() {
   group('DicomVoiFunction.parse', () {
@@ -66,32 +65,51 @@ void main() {
   group('windowing, exact values (PS3.3 C.11.2.1)', () {
     test('LINEAR, center 40 width 400', () {
       final f = gray([-1000, -160, -159, 40, 239, 240, 5000]);
-      expect(
-        grays(f.toRgba(window: const DicomWindow(40, 400))),
-        [0, 0, 1, 128, 255, 255, 255],
-      );
+      expect(grays(f.toRgba(window: const DicomWindow(40, 400))), [
+        0,
+        0,
+        1,
+        128,
+        255,
+        255,
+        255,
+      ]);
     });
 
     test('LINEAR_EXACT, center 40 width 400', () {
-      final f = gray(
-        [-1000, -160, -159, 40, 240, 241],
-        fn: DicomVoiFunction.linearExact,
-      );
-      expect(
-        grays(f.toRgba(window: const DicomWindow(40, 400))),
-        [0, 0, 1, 128, 255, 255],
-      );
+      final f = gray([
+        -1000,
+        -160,
+        -159,
+        40,
+        240,
+        241,
+      ], fn: DicomVoiFunction.linearExact);
+      expect(grays(f.toRgba(window: const DicomWindow(40, 400))), [
+        0,
+        0,
+        1,
+        128,
+        255,
+        255,
+      ]);
     });
 
     test('SIGMOID, center 40 width 400', () {
-      final f = gray(
-        [-100000, -60, 40, 140, 100000],
-        fn: DicomVoiFunction.sigmoid,
-      );
-      expect(
-        grays(f.toRgba(window: const DicomWindow(40, 400))),
-        [0, 69, 128, 186, 255],
-      );
+      final f = gray([
+        -100000,
+        -60,
+        40,
+        140,
+        100000,
+      ], fn: DicomVoiFunction.sigmoid);
+      expect(grays(f.toRgba(window: const DicomWindow(40, 400))), [
+        0,
+        69,
+        128,
+        186,
+        255,
+      ]);
     });
 
     test('LINEAR and LINEAR_EXACT differ by the half-pixel shift', () {
@@ -102,8 +120,10 @@ void main() {
         gray(values).toRgba(window: const DicomWindow(2, 4)),
       );
       final exact = grays(
-        gray(values, fn: DicomVoiFunction.linearExact)
-            .toRgba(window: const DicomWindow(2, 4)),
+        gray(
+          values,
+          fn: DicomVoiFunction.linearExact,
+        ).toRgba(window: const DicomWindow(2, 4)),
       );
       // LINEAR: ((x - 1.5) / 3 + 0.5) * 255, clamped.
       expect(linear, [0, 85, 170, 255, 255]);
@@ -120,10 +140,11 @@ void main() {
 
     test('width below 1 is 1 (LINEAR_EXACT and SIGMOID)', () {
       final exact = gray([99, 100, 101], fn: DicomVoiFunction.linearExact);
-      expect(
-        grays(exact.toRgba(window: const DicomWindow(100, 0.2))),
-        [0, 128, 255],
-      );
+      expect(grays(exact.toRgba(window: const DicomWindow(100, 0.2))), [
+        0,
+        128,
+        255,
+      ]);
       final sigmoid = gray([100], fn: DicomVoiFunction.sigmoid);
       expect(grays(sigmoid.toRgba(window: const DicomWindow(100, 0))), [128]);
     });
@@ -136,10 +157,7 @@ void main() {
         intercept: -1024,
         fn: DicomVoiFunction.linearExact,
       );
-      expect(
-        grays(f.toRgba(window: const DicomWindow(0, 100))),
-        [0, 128, 255],
-      );
+      expect(grays(f.toRgba(window: const DicomWindow(0, 100))), [0, 128, 255]);
     });
 
     test('negative slope', () {
@@ -150,10 +168,7 @@ void main() {
         fn: DicomVoiFunction.linearExact,
       );
       // Modality values 100, 0, -100.
-      expect(
-        grays(f.toRgba(window: const DicomWindow(0, 200))),
-        [255, 128, 0],
-      );
+      expect(grays(f.toRgba(window: const DicomWindow(0, 200))), [255, 128, 0]);
     });
 
     test('output is opaque gray RGBA', () {
@@ -189,8 +204,8 @@ void main() {
               y = x <= window.center - window.width / 2
                   ? 0
                   : (x > window.center + window.width / 2
-                      ? 255
-                      : ((x - window.center) / window.width + 0.5) * 255);
+                        ? 255
+                        : ((x - window.center) / window.width + 0.5) * 255);
             case DicomVoiFunction.sigmoid:
               y = 255 / (1 + exp(-4 * (x - window.center) / window.width));
           }
@@ -200,14 +215,18 @@ void main() {
     });
 
     test('values wider than 16 bits are windowed per pixel', () {
-      final f = gray(
-        [-2147483648, 50000, 100000, 2147483647],
-        fn: DicomVoiFunction.linearExact,
-      );
-      expect(
-        grays(f.toRgba(window: const DicomWindow(100000, 200000))),
-        [0, 64, 128, 255],
-      );
+      final f = gray([
+        -2147483648,
+        50000,
+        100000,
+        2147483647,
+      ], fn: DicomVoiFunction.linearExact);
+      expect(grays(f.toRgba(window: const DicomWindow(100000, 200000))), [
+        0,
+        64,
+        128,
+        255,
+      ]);
     });
 
     test('a frame of one value renders without error', () {
@@ -275,24 +294,40 @@ void main() {
     );
 
     test('ignore the window', () {
-      expect(
-        color.toRgba(window: const DicomWindow(0, 1)),
-        [10, 20, 30, 255, 250, 128, 0, 255],
-      );
+      expect(color.toRgba(window: const DicomWindow(0, 1)), [
+        10,
+        20,
+        30,
+        255,
+        250,
+        128,
+        0,
+        255,
+      ]);
       expect(color.toRgba(), [10, 20, 30, 255, 250, 128, 0, 255]);
     });
 
     test('honor invert', () {
-      expect(
-          color.toRgba(invert: true), [245, 235, 225, 255, 5, 127, 255, 255]);
+      expect(color.toRgba(invert: true), [
+        245,
+        235,
+        225,
+        255,
+        5,
+        127,
+        255,
+        255,
+      ]);
     });
 
     test('range, window and luminance', () {
       expect(color.isColor, isTrue);
       expect(color.range, (min: 0.0, max: 255.0));
       expect(color.autoWindow, const DicomWindow(127.5, 255));
-      expect(color.valueAt(0, 0),
-          closeTo(0.299 * 10 + 0.587 * 20 + 0.114 * 30, 1e-9));
+      expect(
+        color.valueAt(0, 0),
+        closeTo(0.299 * 10 + 0.587 * 20 + 0.114 * 30, 1e-9),
+      );
       expect(color.valueAt(1, 0), closeTo(0.299 * 250 + 0.587 * 128, 1e-9));
     });
   });
@@ -341,8 +376,13 @@ void main() {
     });
 
     test('valueAt applies slope and intercept', () {
-      final f = gray([1, 2, 3, 4, 5, 6],
-          width: 3, height: 2, slope: 2, intercept: -10);
+      final f = gray(
+        [1, 2, 3, 4, 5, 6],
+        width: 3,
+        height: 2,
+        slope: 2,
+        intercept: -10,
+      );
       expect(f.valueAt(0, 0), -8);
       expect(f.valueAt(2, 0), -4);
       expect(f.valueAt(1, 1), 0);
@@ -360,11 +400,7 @@ void main() {
   group('DicomFrame construction', () {
     test('rejects a wrong number of values', () {
       expect(
-        () => DicomFrame.monochrome(
-          width: 2,
-          height: 2,
-          values: Int32List(3),
-        ),
+        () => DicomFrame.monochrome(width: 2, height: 2, values: Int32List(3)),
         throwsArgumentError,
       );
       expect(
@@ -375,11 +411,7 @@ void main() {
 
     test('rejects an empty size', () {
       expect(
-        () => DicomFrame.monochrome(
-          width: 0,
-          height: 2,
-          values: Int32List(0),
-        ),
+        () => DicomFrame.monochrome(width: 0, height: 2, values: Int32List(0)),
         throwsArgumentError,
       );
     });
@@ -414,8 +446,11 @@ void main() {
       final small = f.downscale(3);
       expect(small.width, 3);
       expect(small.height, 1);
-      final tall =
-          gray(List.filled(3 * 10, 5), width: 3, height: 10).downscale(4);
+      final tall = gray(
+        List.filled(3 * 10, 5),
+        width: 3,
+        height: 10,
+      ).downscale(4);
       expect(tall.height, 4);
       expect(tall.width, 1);
       final odd = gray(List.filled(7 * 5, 5), width: 7, height: 5).downscale(3);
@@ -530,10 +565,10 @@ void main() {
         invert: true,
       );
       expect(
-          grays(rgba)[0],
-          255 -
-              grays(
-                  image.renderRgba(0, window: const DicomWindow(150, 300)))[0]);
+        grays(rgba)[0],
+        255 -
+            grays(image.renderRgba(0, window: const DicomWindow(150, 300)))[0],
+      );
     });
 
     test('renderRgba of a MONOCHROME1 image is inverted', () {

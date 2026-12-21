@@ -38,14 +38,15 @@ _Table _dcTable() {
 }
 
 _Table _acTable() {
-  final all = <int>[
-    for (var s = 1; s <= 10; s++)
-      for (var r = 0; r < 16; r++) (r << 4) | s,
-    0xF0,
-  ]..sort((a, b) {
-      int rank(int v) => (v >> 4) + (v & 15);
-      return rank(a).compareTo(rank(b));
-    });
+  final all =
+      <int>[
+        for (var s = 1; s <= 10; s++)
+          for (var r = 0; r < 16; r++) (r << 4) | s,
+        0xF0,
+      ]..sort((a, b) {
+        int rank(int v) => (v >> 4) + (v & 15);
+        return rank(a).compareTo(rank(b));
+      });
   final symbols = [0x00, ...all];
   final counts = List<int>.filled(16, 0)
     ..[4] = 8
@@ -131,7 +132,11 @@ Uint8List encodeJpegBaseline(
   final tmp = List<double>.filled(64, 0);
 
   void encodeBlock(
-      int comp, int Function(int x, int y) sample, int bx, int by) {
+    int comp,
+    int Function(int x, int y) sample,
+    int bx,
+    int by,
+  ) {
     for (var y = 0; y < 8; y++) {
       for (var x = 0; x < 8; x++) {
         block[y * 8 + x] = sample(bx * 8 + x, by * 8 + y) - 128.0;

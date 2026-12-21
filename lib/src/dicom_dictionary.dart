@@ -125,12 +125,18 @@ abstract final class DicomDictionary {
     0x00281054: DicomDictionaryEntry('RescaleType', 'LO'),
     0x00281055: DicomDictionaryEntry('WindowCenterWidthExplanation', 'LO'),
     0x00281056: DicomDictionaryEntry('VOILUTFunction', 'CS'),
-    0x00281101:
-        DicomDictionaryEntry('RedPaletteColorLookupTableDescriptor', 'US'),
-    0x00281102:
-        DicomDictionaryEntry('GreenPaletteColorLookupTableDescriptor', 'US'),
-    0x00281103:
-        DicomDictionaryEntry('BluePaletteColorLookupTableDescriptor', 'US'),
+    0x00281101: DicomDictionaryEntry(
+      'RedPaletteColorLookupTableDescriptor',
+      'US',
+    ),
+    0x00281102: DicomDictionaryEntry(
+      'GreenPaletteColorLookupTableDescriptor',
+      'US',
+    ),
+    0x00281103: DicomDictionaryEntry(
+      'BluePaletteColorLookupTableDescriptor',
+      'US',
+    ),
     0x00281201: DicomDictionaryEntry('RedPaletteColorLookupTableData', 'OW'),
     0x00281202: DicomDictionaryEntry('GreenPaletteColorLookupTableData', 'OW'),
     0x00281203: DicomDictionaryEntry('BluePaletteColorLookupTableData', 'OW'),

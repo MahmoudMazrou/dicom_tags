@@ -264,8 +264,9 @@ class DicomImage {
     }
 
     final names = [
-      for (final v in voi[DicomTag.windowCenterWidthExplanation]?.values ??
-          const <Object?>[])
+      for (final v
+          in voi[DicomTag.windowCenterWidthExplanation]?.values ??
+              const <Object?>[])
         if (v is String) v,
     ];
     final centers = _numbersOf(voi, DicomTag.windowCenter);
@@ -306,9 +307,9 @@ class DicomImage {
   }
 
   static List<double> _numbersOf(DicomTags t, int tag) => [
-        for (final v in t[tag]?.values ?? const <Object?>[])
-          if (v is num && v.isFinite) v.toDouble(),
-      ];
+    for (final v in t[tag]?.values ?? const <Object?>[])
+      if (v is num && v.isFinite) v.toDouble(),
+  ];
 
   /// Transfer Syntax UID, Implicit VR Little Endian when absent.
   String get transferSyntaxUid =>
@@ -397,9 +398,7 @@ class DicomImage {
     );
     if (red == null || green == null || blue == null) return null;
     if (red.length != green.length || red.length != blue.length) {
-      throw const DicomImageException(
-        'Palette lookup tables differ in length',
-      );
+      throw const DicomImageException('Palette lookup tables differ in length');
     }
     final descriptor = tags[DicomTag.redPaletteColorLookupTableDescriptor]!;
     final first = (descriptor.values[1] as num).toInt();
@@ -509,9 +508,11 @@ class DicomImage {
     while (p < raw.length) {
       if (raw.length - p < 8) {
         throw const DicomImageException(
-            'Pixel data fragment header is cut off');
+          'Pixel data fragment header is cut off',
+        );
       }
-      final tag = (data.getUint16(p, Endian.little) << 16) |
+      final tag =
+          (data.getUint16(p, Endian.little) << 16) |
           data.getUint16(p + 2, Endian.little);
       final length = data.getUint32(p + 4, Endian.little);
       if (tag != _itemTag) {
@@ -709,7 +710,9 @@ class DicomImage {
   }) {
     final frame = decodeFrame(index, decoders: decoders);
     return frame.toRgba(
-        window: window ?? defaultWindow(frame, index: index), invert: invert);
+      window: window ?? defaultWindow(frame, index: index),
+      invert: invert,
+    );
   }
 }
 
