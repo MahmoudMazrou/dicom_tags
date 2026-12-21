@@ -1,5 +1,9 @@
 # dicom_tags_viewer
 
+[![pub package](https://img.shields.io/pub/v/dicom_tags_viewer.svg)](https://pub.dev/packages/dicom_tags_viewer)
+[![CI](https://github.com/MahmoudMazrou/dicom_tags/actions/workflows/ci.yml/badge.svg)](https://github.com/MahmoudMazrou/dicom_tags/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A DICOM image viewer widget for Flutter, built on the pure-Dart
 [`dicom_tags`](https://pub.dev/packages/dicom_tags) package. It shows
 single images, multi-frame images and series, with zoom, pan, window/level,

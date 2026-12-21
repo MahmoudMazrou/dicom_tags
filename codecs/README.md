@@ -1,5 +1,9 @@
 # dicom_tags_codecs
 
+[![pub package](https://img.shields.io/pub/v/dicom_tags_codecs.svg)](https://pub.dev/packages/dicom_tags_codecs)
+[![CI](https://github.com/MahmoudMazrou/dicom_tags/actions/workflows/ci.yml/badge.svg)](https://github.com/MahmoudMazrou/dicom_tags/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Native JPEG 2000 and High-Throughput JPEG 2000 (HTJ2K) decoding for
 [`dicom_tags`](https://pub.dev/packages/dicom_tags), the pure-Dart DICOM reader.
 It wraps [OpenJPEG](https://github.com/uclouvain/openjpeg) 2.5.4 through

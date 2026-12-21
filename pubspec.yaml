@@ -12,6 +12,12 @@ topics:
   - healthcare
   - image-processing
 
+screenshots:
+  - description: MR, CT, NM and ultrasound images decoded and rendered by dicom_tags.
+    path: doc/screenshots/gallery.png
+  - description: One CT slice with the stored, lung, soft tissue and bone windows.
+    path: doc/screenshots/windowing.png
+
 environment:
   sdk: ^3.4.0
 
