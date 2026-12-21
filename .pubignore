@@ -10,5 +10,25 @@ coverage/
 
 doc/api/
 tool/
+
+# Folders of the former dicom_tags_viewer and dicom_tags_codecs packages
+# (merged into this one in 0.3.0). They are gone from git, but local checkouts
+# can still hold their untracked build files.
+viewer/
+codecs/
+
+# Files that Flutter and the platform tools generate in the example.
 example/build/
 example/.dart_tool/
+example/.flutter-plugins-dependencies
+**/ephemeral/
+**/local.properties
+**/gradlew
+**/gradlew.bat
+**/gradle-wrapper.jar
+**/GeneratedPluginRegistrant.*
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+**/Pods/
+**/.symlinks/
+**/xcuserdata/
