@@ -3,7 +3,7 @@ description: >-
   DICOM for Dart and Flutter in one package: read tags, decode CT, MR, X-ray
   and ultrasound images (uncompressed, RLE, JPEG, JPEG-LS, JPEG 2000, HTJ2K),
   window/level, and show them with a ready Flutter viewer widget.
-version: 0.3.0
+version: 0.4.0
 repository: https://github.com/MahmoudMazrou/dicom_tags
 issue_tracker: https://github.com/MahmoudMazrou/dicom_tags/issues
 topics:

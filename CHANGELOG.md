@@ -1,3 +1,15 @@
+## 0.4.0
+
+- Deflated Explicit VR Little Endian (`1.2.840.10008.1.2.1.99`): the dataset
+  after the file meta group is inflated when parsing, with a pure-Dart DEFLATE
+  decoder (RFC 1951) that also runs on the web. Tags and native pixels then
+  read as usual, and `DicomImage.canDecode` is true. Streams wrapped in a zlib
+  header are accepted too. Damaged streams throw `DicomParseException` at the
+  start of the dataset (previously every deflated file threw
+  `UnsupportedError`). Output is capped at 1 GiB.
+- The published package no longer picks up untracked build files from old
+  `viewer/` and `codecs/` folders or from the example.
+
 ## 0.3.0
 
 One package for everything: `dicom_tags_viewer` and `dicom_tags_codecs` are now

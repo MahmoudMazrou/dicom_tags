@@ -48,11 +48,13 @@
 | JPEG 2000 Part 2 Multi-component | `1.2.840.10008.1.2.4.92`, `.4.93` | ✅ | ✅ ¹ |
 | High-Throughput JPEG 2000 (HTJ2K) | `1.2.840.10008.1.2.4.201` to `.4.203` | ✅ | ✅ ¹ |
 | Video (MPEG-2, MPEG-4, HEVC) | `1.2.840.10008.1.2.4.1xx` | ✅ | 🧩 |
-| Deflated Explicit VR Little Endian | `1.2.840.10008.1.2.1.99` | ❌ | ❌ |
+| Deflated Explicit VR Little Endian | `1.2.840.10008.1.2.1.99` | ✅ | ✅ ² |
 
 ✅ built in · 🧩 through your own [plug-in decoder](#plug-in-decoders) · ❌ not supported (throws a clear exception)
 
 ¹ Native OpenJPEG 2.5.4, on Android, iOS, macOS, Windows and Linux. Not on the web, where `isJpeg2000Supported` is false.
+
+² The dataset is inflated in pure Dart when parsing (every platform, web included), then read like Explicit VR Little Endian. Streams wrapped in a zlib header are accepted too.
 
 ### Pixel data
 
@@ -411,7 +413,7 @@ dart run benchmark/render_benchmark.dart
 ## Limitations
 
 - Pixels: video syntaxes, bit-packed and float pixel data are not decoded, and JPEG 2000 is not decoded on the web. JPEG-LS restart markers, arithmetic and hierarchical JPEG are not supported.
-- Deflated transfer syntax is not supported yet.
+- Deflated datasets are inflated as a whole, so reading only the start of a deflated file is not possible.
 - Character sets: `ISO_IR 192` is decoded as UTF-8, everything else as Latin-1. ISO 2022 code extensions, Greek, Cyrillic, Arabic, Japanese, Korean and Chinese legacy sets are not converted.
 - Dates (`DA`) are returned as UTC midnight `DateTime`. `TM` and `DT` stay strings.
 - 64-bit `SV`/`UV` values lose precision above 2^53 on the web, and `UV` above 2^63 wraps on the VM.
