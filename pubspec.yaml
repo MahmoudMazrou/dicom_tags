@@ -24,7 +24,7 @@ environment:
   flutter: ">=3.38.0"
 
 dependencies:
-  code_assets: ^1.1.0
+  code_assets: ">=1.1.0 <3.0.0"
   ffi: ^2.1.0
   flutter:
     sdk: flutter
